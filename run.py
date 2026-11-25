@@ -8,13 +8,15 @@ Unifies all completed project phases into a single interactive demonstration:
            and Entrance Queue Monitoring.
 
 Modes:
-    1. 'full'   (Default): Complete end-to-end system (Phase 1 + 2 + 3).
+    1. 'full'   (Default): Complete end-to-end system (Phase 1 + 2 + 3 + 4 Event Logging).
     2. 'track'  : Video + YOLOv8 + ByteTrack IDs (Phase 2).
     3. 'detect' : Video + YOLOv8 Bounding Boxes only.
     4. 'raw'    : Baseline Video Ingestion without AI (Phase 1).
+    5. 'api'    : Start FastAPI REST API & Analytics Backend (Phase 4).
 
 Usage:
-    python run.py                          # Full system (Tables + Queue + Tracking)
+    python run.py                          # Full system (Tables + Queue + Tracking + Events)
+    python run.py --mode api               # Start FastAPI Backend Server
     python run.py --mode track             # Tracking only (Phase 2)
     python run.py --mode raw               # Raw video stream only (Phase 1)
     python run.py --source 0               # Run on live laptop webcam
@@ -240,8 +242,20 @@ def main():
         "--mode",
         type=str,
         default="full",
-        choices=["raw", "detect", "track", "full"],
-        help="Operation mode: 'full' (Phase 3 tables+queue), 'track' (Phase 2), 'detect', 'raw'",
+        choices=["raw", "detect", "track", "full", "api"],
+        help="Operation mode: 'full' (Phase 3/4 complete), 'api' (FastAPI Backend), 'track', 'detect', 'raw'",
+    )
+    parser.add_argument(
+        "--host",
+        type=str,
+        default=os.getenv("API_HOST", "127.0.0.1"),
+        help="FastAPI server host address (default: 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.getenv("API_PORT", 8000)),
+        help="FastAPI server port (default: 8000)",
     )
     parser.add_argument(
         "--source",
@@ -339,6 +353,20 @@ def main():
     )
 
     args = parser.parse_args()
+
+    # Phase 4 API Server Mode
+    if args.mode == "api":
+        print("\n" + "=" * 70)
+        print("          DINESIGHT AI - FASTAPI BACKEND SERVER")
+        print("=" * 70)
+        print(f"Server Host : http://{args.host}:{args.port}")
+        print(f"Swagger Docs: http://{args.host}:{args.port}/docs")
+        print(f"ReDoc Docs  : http://{args.host}:{args.port}/redoc")
+        print("=" * 70 + "\n")
+        import uvicorn
+        uvicorn.run("backend.app.main:app", host=args.host, port=args.port, reload=False)
+        return
+
     source_val: Union[str, int] = int(args.source) if args.source.isdigit() else args.source
 
     print("\n" + "=" * 70)
@@ -385,6 +413,20 @@ def main():
             entrance_monitor = EntranceMonitor(tripwire_line=tripwire_line)
         except Exception as e:
             print(f"[Warning] Could not initialize ROIManager: {e}")
+
+    # Phase 4 Database Event Adapter
+    db_session = None
+    event_adapter = None
+    try:
+        from backend.app.db.connection import SessionLocal, init_db
+        from backend.app.services.event_adapter import PipelineEventAdapter
+        init_db()
+        db_session = SessionLocal()
+        event_adapter = PipelineEventAdapter(db=db_session, snapshot_interval_sec=10.0)
+        if roi_manager:
+            event_adapter.seed_tables_if_needed(args.rois)
+    except Exception as e:
+        print(f"[Warning] Could not initialize database event adapter: {e}")
 
     meta = reader.get_metadata()
     print(f"Resolution   : {meta['target_resolution']}\n")
@@ -505,6 +547,18 @@ def main():
 
                         if entrance_monitor:
                             annotated = entrance_monitor.draw_entrance_visuals(annotated)
+
+                        # Phase 4: Feed live telemetry to SQLite event adapter
+                        if event_adapter and state_engine:
+                            table_statuses = state_engine.get_all_statuses(now=now)
+                            event_adapter.process_telemetry(
+                                table_statuses=table_statuses,
+                                queue_metrics=queue_metrics,
+                                entrance_metrics=entrance_metrics,
+                                completed_queue_sessions=queue_monitor.completed_sessions if queue_monitor else None,
+                                now_sec=now,
+                                current_fps=reader.current_fps,
+                            )
                     else:
                         count = len(trks)
                         total_unique = tracker.total_unique_tracks_seen
@@ -556,6 +610,8 @@ def main():
                         queue_monitor.reset()
                     if entrance_monitor:
                         entrance_monitor.reset()
+                    if event_adapter:
+                        event_adapter.reset()
                     print("[Playback] Rewound and all state engines reset.")
                 elif key in (ord('+'), ord('=')):
                     reader.frame_skip += 1
@@ -569,6 +625,8 @@ def main():
                     print(f"[Mode Switch] Active mode: {current_mode.upper()}")
 
     finally:
+        if db_session:
+            db_session.close()
         reader.release()
         if not args.headless:
             cv2.destroyAllWindows()

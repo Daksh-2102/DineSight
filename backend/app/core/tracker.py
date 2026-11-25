@@ -20,6 +20,12 @@ from typing import Dict, List, Optional, Tuple, Union
 import cv2
 import numpy as np
 import torch
+
+# Ensure Ultralytics writes configuration inside workspace
+os.environ.setdefault(
+    "YOLO_CONFIG_DIR",
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".ultralytics")),
+)
 from ultralytics import YOLO
 
 from backend.app.core.detector import COCO_TABLEWARE_CLASSES, COCO_TABLEWARE_NAMES

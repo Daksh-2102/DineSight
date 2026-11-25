@@ -49,4 +49,5 @@ frontend/.vite/
 # Database
 *.sqlite3
 *.db
+.ultralytics/
 

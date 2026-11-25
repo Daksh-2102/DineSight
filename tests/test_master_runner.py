@@ -87,6 +87,15 @@ class TestMasterRunnerIntegration(unittest.TestCase):
         self.assertIn("PHASE 3: TABLE STATES & QUEUE MONITORING", res.stdout)
         self.assertIn("Reached target max frames", res.stdout)
 
+    def test_08_master_runner_api_mode_registered(self):
+        """Verify run.py registers --mode api, --host, and --port."""
+        cmd = [self.python_exe, "run.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("api", res.stdout)
+        self.assertIn("--host", res.stdout)
+        self.assertIn("--port", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

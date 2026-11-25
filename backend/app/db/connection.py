@@ -1,0 +1,108 @@
+"""
+DineSight AI - Database Connection & Session Management (Module 4: Database)
+============================================================================
+Manages SQLite engine lifecycle, connection parameters, foreign-key enforcement,
+session creation, and database initialization.
+"""
+
+import os
+from typing import Generator, Optional
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from backend.app.db.base import Base
+
+# Load environment configuration
+load_dotenv()
+
+# Centralized Database URL configuration (defaults to local data/dinesight.db)
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/dinesight.db")
+
+# SQLite connection arguments: allow multi-threaded access for FastAPI / CV workers
+connect_args = {}
+if DATABASE_URL.startswith("sqlite"):
+    connect_args["check_same_thread"] = False
+
+
+# Create standard SQLAlchemy engine
+engine = create_engine(
+    DATABASE_URL,
+    connect_args=connect_args,
+    echo=False,  # Set to True for verbose SQL query logging during debug
+)
+
+
+# SQLite Foreign Key Constraint Enforcement
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    """
+    Enforce foreign key constraints on SQLite connections.
+    SQLite has foreign key checking disabled by default; PRAGMA foreign_keys = ON
+    ensures relational integrity between tables and events.
+    """
+    # Only execute pragma on SQLite connections
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+    except Exception:
+        pass
+    finally:
+        cursor.close()
+
+
+# Database Session Factory
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """
+    FastAPI dependency that provides a transactional database session per request.
+    Automatically closes the session when the request context finishes.
+    """
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def ensure_db_directory(db_url: str) -> None:
+    """Ensure parent directory exists for file-based SQLite databases."""
+    if db_url.startswith("sqlite:///") and not db_url.startswith("sqlite:///:memory:"):
+        # Strip scheme prefix
+        file_path = db_url.replace("sqlite:///", "")
+        dir_path = os.path.dirname(file_path)
+        if dir_path and not os.path.exists(dir_path):
+            os.makedirs(dir_path, exist_ok=True)
+
+
+def init_db(engine_override: Optional[Engine] = None) -> None:
+    """
+    Initialize database schema by creating all registered SQLAlchemy tables.
+    Safe to call multiple times (create_all ignores existing tables).
+    """
+    target_engine = engine_override or engine
+    ensure_db_directory(str(target_engine.url))
+
+    # Import models so Base.metadata is fully populated
+    import backend.app.db.models  # noqa: F401
+
+    Base.metadata.create_all(bind=target_engine)
+
+
+def reset_db(engine_override: Optional[Engine] = None) -> None:
+    """
+    Drop and recreate all tables in the database.
+    WARNING: Drops all existing records. Use strictly for development or tests.
+    """
+    target_engine = engine_override or engine
+    import backend.app.db.models  # noqa: F401
+
+    Base.metadata.drop_all(bind=target_engine)
+    Base.metadata.create_all(bind=target_engine)

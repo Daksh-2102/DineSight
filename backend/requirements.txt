@@ -11,8 +11,8 @@ torch>=2.0.0
 torchvision>=0.15.0
 lapx>=0.13.0
 
-# Future Phases (Will be installed in subsequent phases):
-# fastapi>=0.115.0         # Phase 4: REST API Backend
-# uvicorn>=0.30.0          # Phase 4: ASGI Server
-# sqlalchemy>=2.0.0        # Phase 4: Database ORM
-# pydantic>=2.9.0          # Phase 4: Data Validation
+# Phase 4: Database & REST API Backend
+fastapi>=0.115.0
+uvicorn>=0.30.0
+sqlalchemy>=2.0.0
+pydantic>=2.9.0
