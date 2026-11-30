@@ -40,6 +40,17 @@ class LiveStateService:
         self._entrance_metrics: Dict[str, Any] = {}
         self._current_fps: float = 0.0
         self._pipeline_mode: str = "OFFLINE"
+        self._latest_frame_jpeg: Optional[bytes] = None
+
+    def update_frame(self, jpeg_bytes: bytes) -> None:
+        """Atomically store the latest annotated JPEG frame bytes for browser streaming."""
+        with self._rw_lock:
+            self._latest_frame_jpeg = jpeg_bytes
+
+    def get_latest_frame(self) -> Optional[bytes]:
+        """Atomically retrieve the latest annotated JPEG frame bytes."""
+        with self._rw_lock:
+            return self._latest_frame_jpeg
 
     def update_live_telemetry(
         self,
@@ -124,3 +135,4 @@ class LiveStateService:
             self._entrance_metrics.clear()
             self._current_fps = 0.0
             self._pipeline_mode = "OFFLINE"
+            self._latest_frame_jpeg = None

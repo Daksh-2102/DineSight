@@ -21,7 +21,9 @@ from backend.app.api.routes import (
     health_router,
     queue_router,
     tables_router,
+    video_router,
 )
+from backend.app.core.pipeline_worker import VisionPipelineWorker
 from backend.app.db.connection import SessionLocal, init_db
 from backend.app.repositories.table_repository import TableRepository
 
@@ -30,7 +32,8 @@ from backend.app.repositories.table_repository import TableRepository
 async def lifespan(app: FastAPI):
     """
     Application lifespan manager.
-    Initializes database schema and auto-seeds physical tables from config/rois.json.
+    Initializes database schema, auto-seeds physical tables from config/rois.json,
+    and optionally starts the background vision pipeline if ENABLE_VISION_PIPELINE is set.
     """
     # 1. Initialize SQLite Database Schema
     init_db()
@@ -49,9 +52,20 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
+    # 3. Optional: Automatically start vision worker if enabled via environment
+    if os.getenv("ENABLE_VISION_PIPELINE", "0").lower() in ("1", "true", "yes"):
+        video_src = os.getenv("VISION_VIDEO_SOURCE", "data/sample_videos/restaurant_cctv_sample.mp4")
+        worker = VisionPipelineWorker.get_instance(video_source=video_src)
+        worker.start()
+        print(f"[DineSight Backend] Auto-started background vision worker on: {video_src}")
+
     yield  # Application runs and serves requests
 
-    # Shutdown logic (if any cleanup is required)
+    # Shutdown logic
+    worker = VisionPipelineWorker.get_instance()
+    if worker.is_running():
+        worker.stop()
+        print("[DineSight Backend] Background vision worker stopped.")
     print("[DineSight Backend] Shutdown complete.")
 
 
@@ -84,6 +98,7 @@ app.include_router(tables_router, prefix="/api")
 app.include_router(events_router, prefix="/api")
 app.include_router(queue_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")
+app.include_router(video_router, prefix="/api")
 
 
 @app.get("/", summary="Root Index")

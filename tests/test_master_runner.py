@@ -96,6 +96,52 @@ class TestMasterRunnerIntegration(unittest.TestCase):
         self.assertIn("--host", res.stdout)
         self.assertIn("--port", res.stdout)
 
+    def test_09_master_runner_dashboard_mode_registered(self):
+        """Verify run.py registers --mode dashboard, --frontend-port, and --with-backend."""
+        cmd = [self.python_exe, "run.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("dashboard", res.stdout)
+        self.assertIn("--frontend-port", res.stdout)
+        self.assertIn("--with-backend", res.stdout)
+
+    def test_10_phase5_runner_registered(self):
+        """Verify run_phase5.py executes --help cleanly."""
+        cmd = [self.python_exe, "run_phase5.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("DineSight AI - Phase 5", res.stdout)
+        self.assertIn("--with-backend", res.stdout)
+        self.assertIn("--build", res.stdout)
+
+    def test_11_phase4_runner_registered(self):
+        """Verify run_phase4.py executes --help and --check cleanly."""
+        cmd = [self.python_exe, "run_phase4.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("Phase 4", res.stdout)
+        self.assertIn("--check", res.stdout)
+        self.assertIn("--vision", res.stdout)
+
+    def test_12_master_runner_fullstack_mode_registered(self):
+        """Verify run.py registers --mode fullstack and --vision."""
+        cmd = [self.python_exe, "run.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("fullstack", res.stdout)
+        self.assertIn("--vision", res.stdout)
+
+    def test_13_phase_mode_aliases(self):
+        """Verify run.py registers phase1 through phase5 aliases in --help."""
+        cmd = [self.python_exe, "run.py", "--help"]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("phase1", res.stdout)
+        self.assertIn("phase2", res.stdout)
+        self.assertIn("phase3", res.stdout)
+        self.assertIn("phase4", res.stdout)
+        self.assertIn("phase5", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

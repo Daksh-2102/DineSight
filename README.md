@@ -176,7 +176,14 @@ Writing to disk on every processed video frame (25–30 frames per second) would
 
 Start the backend with:
 ```powershell
-.\.venv\Scripts\python.exe run.py --mode api
+# Dedicated Phase 4 Launcher:
+python run_phase4.py                          # Launch FastAPI REST backend
+python run_phase4.py --check                  # Verify SQLite entities & run diagnostics
+python run_phase4.py --vision                 # Run CCTV inference with live SQLite logging
+
+# Or via Unified Master Runner:
+python run.py --mode api --host 127.0.0.1 --port 8000
+
 # Or directly via Uvicorn:
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -281,7 +288,7 @@ Execute the complete project test suite across all 18 test files:
 | **Phase 3: Entrance Tripwire** | `tests/test_entrance_monitor.py` | 10 | **PASS** |
 | **Phase 3: Integration** | `tests/test_phase3_integration.py` | 2 | **PASS** |
 | **Validation Benchmark** | `tests/test_evaluation.py` | 5 | **PASS** |
-| **Master Runner Integration**| `tests/test_master_runner.py` | 8 | **PASS** |
+| **Master Runner Integration**| `tests/test_master_runner.py` | 10 | **PASS** |
 | **Phase 4: Database Layer** | `tests/test_database.py` | 9 | **PASS** |
 | **Phase 4: Repositories** | `tests/test_event_repository.py` | 7 | **PASS** |
 | **Phase 4: Event Services** | `tests/test_event_service.py` | 6 | **PASS** |
@@ -290,14 +297,39 @@ Execute the complete project test suite across all 18 test files:
 | **Phase 4: API Events** | `tests/test_api_events.py` | 3 | **PASS** |
 | **Phase 4: API Queue** | `tests/test_api_queue.py` | 5 | **PASS** |
 | **Phase 4: API Analytics** | `tests/test_api_analytics.py` | 5 | **PASS** |
-| **Grand Total** | **18 Test Suites Covering Phases 1–4** | **122 / 122** | **100% PASS** |
+| **Grand Total** | **18 Test Suites Covering Phases 1–4** | **124 / 124** | **100% PASS** |
 
 ---
 
-## Next Steps: Phase 5 (React + Vite Web Dashboard)
+## Phase 5: React + Vite Web Dashboard (Complete)
 
-With Phase 4 completely built, audited, and tested, the backend is ready for **Phase 5: React + Vite Web Dashboard**:
-1. **Frontend Architecture**: React 18, Vite, Tailwind CSS, Lucide Icons, and Recharts.
-2. **Floor Plan Canvas**: Interactive bird's-eye dining room floor plan with color-coded table occupancy badges (`VACANT`, `OCCUPIED`, `WAITING`, `DINING`).
-3. **Real-Time Operations Telemetry**: Dynamic cards for active queue length, estimated wait times, and net customer footfall.
-4. **Historical Analytics Charts**: 24-hour occupancy trends, peak hour turnover distributions, and queue wait-time histograms queried directly from the Phase 4 REST API.
+Phase 5 transforms DineSight AI into a full-stack, enterprise-grade restaurant operations dashboard.
+
+### 1. Key Features
+- **Modern SaaS Operations Interface**: Built with React 18, Vite, Tailwind CSS, Lucide React, and Recharts.
+- **Interactive SVG Floor Plan**: Accurately renders physical table polygons calibrated directly from `config/rois.json`, color-coded dynamically by occupancy state (`VACANT` emerald, `OCCUPIED` rose, `WAITING_FOR_FOOD` amber, `DINING` sky).
+- **Table Inspection Drawer**: Interactive slide-over sheet displaying real-time occupant counts, tableware status, and paginated state-transition audit logs from SQLite.
+- **Queue Operations Center**: Real-time counter dwell times, active waiter timers, aggregate distributions (min, avg, max wait), and completed session history.
+- **Executive Analytics Charts**: Longitudinal occupancy trends (AreaChart with gradients) and per-table turnover comparison (BarChart).
+- **Rule-Based Operational Alerts**: Automated notifications for high occupancy (>80%), queue congestion, and prolonged wait times.
+- **Controlled Polling (`usePolling`)**: Non-overlapping interval requests with automatic unmount cleanup and offline reconnection banners.
+
+### 2. Launching Phase 5 (Full-Stack & Live Vision Stream)
+
+```powershell
+# Option A: Full-Stack System (Vision Pipeline + YOLOv8 + ByteTrack + DB + API + React Dashboard)
+python run.py --mode fullstack
+
+# Option B: Dedicated Phase 5 Launcher (Auto-starts backend + background vision worker)
+python run_phase5.py
+
+# Option C: Start dashboard with custom video file or webcam
+python run.py --mode fullstack --source 0               # Live laptop webcam
+python run_phase5.py --video data/sample_videos/restaurant_cctv_sample.mp4
+
+# Option D: Verify production asset compilation
+python run_phase5.py --build
+# Or directly inside frontend/
+cd frontend
+npm run build
+```

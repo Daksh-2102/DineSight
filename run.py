@@ -6,19 +6,26 @@ Unifies all completed project phases into a single interactive demonstration:
 - Phase 2: YOLOv8 Object Detection & ByteTrack Persistent Tracking.
 - Phase 3: Spatial ROI Mapping, Table-State Recognition (Vacant/Occupied/Dining),
            and Entrance Queue Monitoring.
+- Phase 4: SQLite Database Persistence, Event Adapter, and FastAPI REST Backend.
+- Phase 5: React Web Dashboard, Real-Time Polling, and Live Video Stream.
 
 Modes:
-    1. 'full'   (Default): Complete end-to-end system (Phase 1 + 2 + 3 + 4 Event Logging).
-    2. 'track'  : Video + YOLOv8 + ByteTrack IDs (Phase 2).
-    3. 'detect' : Video + YOLOv8 Bounding Boxes only.
-    4. 'raw'    : Baseline Video Ingestion without AI (Phase 1).
-    5. 'api'    : Start FastAPI REST API & Analytics Backend (Phase 4).
+    1. 'fullstack' (Recommended): Start ALL phases: Video + YOLO + ByteTrack + DB + API + React Dashboard.
+    2. 'phase5' / 'dashboard'   : Start Phase 5 React Web Dashboard + FastAPI Backend.
+    3. 'phase4' / 'api'         : Start Phase 4 FastAPI REST API & SQLite Database Backend.
+    4. 'phase3' / 'full'        : Phase 1-3 Computer Vision pipeline with desktop GUI window.
+    5. 'phase2' / 'track'       : Video + YOLOv8 + ByteTrack IDs.
+    6. 'detect'                 : Video + YOLOv8 Bounding Boxes only.
+    7. 'phase1' / 'raw'         : Baseline Video Ingestion without AI.
 
 Usage:
-    python run.py                          # Full system (Tables + Queue + Tracking + Events)
-    python run.py --mode api               # Start FastAPI Backend Server
-    python run.py --mode track             # Tracking only (Phase 2)
-    python run.py --mode raw               # Raw video stream only (Phase 1)
+    python run.py --mode fullstack         # Launch full system (Vision + DB + API + Dashboard)
+    python run.py --mode phase5            # Launch Phase 5 React Web Dashboard
+    python run.py --mode phase4            # Launch Phase 4 FastAPI Backend
+    python run.py --mode phase3            # Launch Phase 3 CV Pipeline (Desktop Window)
+    python run.py --mode phase2            # Launch Phase 2 Tracking
+    python run.py --mode phase1            # Launch Phase 1 Video Ingestion
+    python run.py                          # Default: Full CV desktop pipeline
     python run.py --source 0               # Run on live laptop webcam
 """
 
@@ -242,20 +249,39 @@ def main():
         "--mode",
         type=str,
         default="full",
-        choices=["raw", "detect", "track", "full", "api"],
-        help="Operation mode: 'full' (Phase 3/4 complete), 'api' (FastAPI Backend), 'track', 'detect', 'raw'",
+        choices=[
+            "raw", "detect", "track", "full", "api", "dashboard", "frontend", "fullstack", "all",
+            "phase1", "phase2", "phase3", "phase4", "phase5",
+        ],
+        help="Operation mode: 'fullstack' (Phases 1-5), 'phase5'/'dashboard', 'phase4'/'api', 'phase3'/'full', 'phase2'/'track', 'phase1'/'raw'",
     )
     parser.add_argument(
         "--host",
         type=str,
         default=os.getenv("API_HOST", "127.0.0.1"),
-        help="FastAPI server host address (default: 127.0.0.1)",
+        help="FastAPI / Dashboard host address (default: 127.0.0.1)",
     )
     parser.add_argument(
         "--port",
         type=int,
         default=int(os.getenv("API_PORT", 8000)),
         help="FastAPI server port (default: 8000)",
+    )
+    parser.add_argument(
+        "--frontend-port",
+        type=int,
+        default=int(os.getenv("FRONTEND_PORT", 5173)),
+        help="React Vite development server port (default: 5173)",
+    )
+    parser.add_argument(
+        "--with-backend",
+        action="store_true",
+        help="Automatically launch the FastAPI backend server when starting the dashboard",
+    )
+    parser.add_argument(
+        "--vision",
+        action="store_true",
+        help="Automatically start the computer vision video pipeline in background and stream to dashboard",
     )
     parser.add_argument(
         "--source",
@@ -354,17 +380,81 @@ def main():
 
     args = parser.parse_args()
 
+    # Map friendly phase aliases to internal execution modes
+    mode_aliases = {
+        "phase1": "raw",
+        "phase2": "track",
+        "phase3": "full",
+        "phase4": "api",
+        "phase5": "dashboard",
+    }
+    mode = mode_aliases.get(args.mode.lower(), args.mode.lower())
+
+    # Enable background vision pipeline if requested
+    enable_vision = args.vision or mode in ("fullstack", "all")
+    if enable_vision:
+        os.environ["ENABLE_VISION_PIPELINE"] = "1"
+        os.environ["VISION_VIDEO_SOURCE"] = str(args.source)
+
     # Phase 4 API Server Mode
-    if args.mode == "api":
+    if mode == "api":
         print("\n" + "=" * 70)
         print("          DINESIGHT AI - FASTAPI BACKEND SERVER")
         print("=" * 70)
-        print(f"Server Host : http://{args.host}:{args.port}")
-        print(f"Swagger Docs: http://{args.host}:{args.port}/docs")
-        print(f"ReDoc Docs  : http://{args.host}:{args.port}/redoc")
+        print(f"Server Host   : http://{args.host}:{args.port}")
+        print(f"Swagger Docs  : http://{args.host}:{args.port}/docs")
+        print(f"ReDoc Docs    : http://{args.host}:{args.port}/redoc")
+        print(f"Vision Stream : {'ENABLED (Video -> DB + Stream)' if enable_vision else 'OFFLINE (Run with --vision to enable)'}")
         print("=" * 70 + "\n")
         import uvicorn
         uvicorn.run("backend.app.main:app", host=args.host, port=args.port, reload=False)
+        return
+
+    # Phase 5 React Web Dashboard / Full-Stack Mode
+    if mode in ("dashboard", "frontend", "fullstack", "all"):
+        print("\n" + "=" * 70)
+        print("     DINESIGHT AI - FULL-STACK RESTAURANT OPERATIONS SYSTEM")
+        print("=" * 70)
+        print(f"Dashboard URL : http://{args.host}:{args.frontend_port}")
+        print(f"FastAPI Server: http://{args.host}:{args.port}")
+        print(f"Vision Engine : {'ACTIVE (YOLOv8 + ByteTrack Stream)' if enable_vision else 'OFFLINE (Use --mode fullstack to enable)'}")
+        print("=" * 70 + "\n")
+        import subprocess
+        import socket
+        backend_proc = None
+
+        def is_port_busy(h, p):
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    s.settimeout(0.6)
+                    return s.connect_ex((h, p)) == 0
+            except Exception:
+                return False
+
+        if is_port_busy(args.host, args.port):
+            print(f"[Phase 5] Active backend detected on http://{args.host}:{args.port}. Reusing running service.")
+        else:
+            print(f"[Phase 5] No active backend detected on port {args.port}.")
+            print(f"[Phase 5] Auto-launching background FastAPI backend on http://{args.host}:{args.port}...")
+            backend_cmd = [sys.executable, __file__, "--mode", "api", "--host", args.host, "--port", str(args.port)]
+            if enable_vision:
+                backend_cmd.extend(["--vision", "--source", str(args.source)])
+            backend_proc = subprocess.Popen(backend_cmd)
+            time.sleep(2.5)  # Allow backend to bind socket and initialize models
+        try:
+            frontend_dir = os.path.join(os.path.dirname(__file__), "frontend")
+            subprocess.run(
+                ["npm", "run", "dev", "--", "--host", args.host, "--port", str(args.frontend_port)],
+                cwd=frontend_dir,
+                shell=True,
+            )
+        except KeyboardInterrupt:
+            print("\n[Phase 5] Stopping React Web Dashboard...")
+        finally:
+            if backend_proc:
+                print("[Phase 5] Shutting down background FastAPI backend...")
+                backend_proc.terminate()
+                backend_proc.wait(timeout=3)
         return
 
     source_val: Union[str, int] = int(args.source) if args.source.isdigit() else args.source
@@ -445,7 +535,7 @@ def main():
     delay_ms = max(1, int(1000.0 / (reader.source_fps or 30.0)))
     paused = False
     current_frame: Optional[np.ndarray] = None
-    current_mode = args.mode
+    current_mode = mode
     current_idx = 0
 
     try:
