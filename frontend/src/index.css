@@ -8,7 +8,12 @@
   }
 
   body {
-    @apply bg-[#070b14] text-slate-100 font-sans selection:bg-blue-600/80 selection:text-white;
+    @apply bg-[#070b14] text-slate-100 font-sans selection:bg-blue-600/80 selection:text-white transition-colors duration-200;
+  }
+
+  html.light body {
+    background-color: #f4f7fb;
+    color: #0f172a;
   }
 
   .font-mono {
@@ -18,16 +23,160 @@
 
 @layer components {
   .ds-card {
-    @apply rounded-2xl bg-[#0b1120]/90 border border-slate-800/80 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_8px_24px_-12px_rgba(0,0,0,0.6)];
+    @apply rounded-2xl bg-[#0b1120]/90 border border-slate-800/80 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_8px_24px_-12px_rgba(0,0,0,0.6)] transition-colors duration-200;
   }
 
   .ds-card-subtle {
-    @apply rounded-xl bg-slate-900/70 border border-slate-800/80;
+    @apply rounded-xl bg-slate-900/70 border border-slate-800/80 transition-colors duration-200;
+  }
+
+  html.light .ds-card {
+    background-color: rgba(255, 255, 255, 0.96);
+    border-color: rgba(226, 232, 240, 0.95);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 26px -14px rgba(15, 23, 42, 0.14);
+  }
+
+  html.light .ds-card-subtle {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
   }
 
   .tabular-metrics {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* ============================================================================
+   Crisp Daylight Light-Mode Surface & Contrast Palette Overrides
+   ============================================================================ */
+html.light [class~="bg-[#070b14]"] {
+  background-color: #f4f7fb !important;
+}
+
+html.light [class*="bg-[#080d1a]"] {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+html.light [class*="bg-[#0b1120]"] {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+html.light .bg-slate-950,
+html.light [class*="bg-slate-950/"] {
+  background-color: #f8fafc !important;
+}
+
+html.light .bg-slate-900,
+html.light [class*="bg-slate-900/"] {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .bg-slate-800,
+html.light [class*="bg-slate-800/"] {
+  background-color: #e2e8f0 !important;
+}
+
+html.light [class*="hover:bg-slate-900"]:hover,
+html.light [class*="hover:bg-slate-850"]:hover,
+html.light [class*="hover:bg-slate-800"]:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html.light [class*="border-slate-800"] {
+  border-color: #e2e8f0 !important;
+}
+
+html.light [class*="border-slate-700"] {
+  border-color: #cbd5e1 !important;
+}
+
+html.light [class*="divide-slate-800"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+
+/* Text contrast adjustments in light mode (preserve white text inside filled accent buttons) */
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+html.light .bg-blue-600 .text-white,
+html.light .bg-blue-600.text-white,
+html.light .bg-emerald-600 .text-white,
+html.light .bg-emerald-600.text-white,
+html.light .bg-rose-600 .text-white,
+html.light .bg-rose-600.text-white,
+html.light .from-blue-500.text-white,
+html.light .from-blue-600.text-white {
+  color: #ffffff !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-slate-500 {
+  color: #64748b !important;
+}
+
+html.light [class*="hover:text-white"]:hover,
+html.light [class*="hover:text-slate-100"]:hover,
+html.light [class*="hover:text-slate-200"]:hover {
+  color: #0f172a !important;
+}
+
+html.light .text-blue-300,
+html.light .text-blue-400 {
+  color: #1d4ed8 !important;
+}
+
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #be123c !important;
+}
+
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #b45309 !important;
+}
+
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html.light .text-cyan-300 {
+  color: #0e7490 !important;
+}
+
+html.light .text-purple-400 {
+  color: #6d28d9 !important;
+}
+
+/* Recharts grid and tooltip readability in light mode */
+html.light .recharts-cartesian-grid line {
+  stroke: #e2e8f0 !important;
+}
+
+html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14) !important;
 }
 
 /* Custom sleek scrollbars */
@@ -44,4 +193,14 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }

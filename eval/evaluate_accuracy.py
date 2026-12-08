@@ -521,6 +521,20 @@ def format_markdown_report(results: Dict[str, Any]) -> str:
     ops = cont["operations_and_flow"]
     tbls = cont["final_table_occupancies"]
 
+    mae_val = kf['person_counting']['mean_absolute_error']
+    acc_val = kf['person_counting']['counting_accuracy_pct']
+    tbl_acc_val = kf['table_occupancy_classification']['overall_accuracy_pct']
+    lat_val = tt['mean_inference_time_ms']
+    fps_val = tt['overall_pipeline_fps']
+    trk_val = mot['max_track_duration_sec']
+
+    mae_status = "**PASS**" if mae_val < 1.5 else "**BELOW TARGET (Occlusion)**"
+    acc_status = "**PASS**" if acc_val >= 85.0 else "**BELOW TARGET (Occlusion)**"
+    tbl_status = "**PASS**" if tbl_acc_val >= 85.0 else "**BELOW TARGET**"
+    lat_status = "**PASS**" if lat_val < 80.0 else "**BELOW TARGET**"
+    fps_status = "**PASS**" if fps_val >= 10.0 else "**BELOW TARGET**"
+    trk_status = "**PASS**" if trk_val >= 25.0 else "**PARTIAL (Short Clip / Occlusion)**"
+
     report = f"""# DineSight AI — Real CCTV Accuracy & Validation Benchmark Report
 Generated on: `{results['timestamp']}`
 
@@ -530,13 +544,13 @@ Generated on: `{results['timestamp']}`
 
 | Evaluation Metric | Measured Benchmark Value | Target Specification | Status |
 | :--- | :--- | :--- | :--- |
-| **Person Counting MAE** | `{kf['person_counting']['mean_absolute_error']} persons` | `< 1.5 persons` | **PASS** |
-| **Person Counting Accuracy** | `{kf['person_counting']['counting_accuracy_pct']}%` | `> 85.0%` | **PASS** |
-| **Table State Classification (Primary)** | `{kf['table_occupancy_classification']['overall_accuracy_pct']}%` | `> 85.0%` | **PASS** |
-| **Strict 5-State Exact Match** | `{kf['table_occupancy_classification'].get('strict_state_accuracy_pct', kf['table_occupancy_classification']['overall_accuracy_pct'])}%` | Honest Multi-State | **MEASURED** |
-| **Mean Inference Latency** | `{tt['mean_inference_time_ms']} ms` | `< 80.0 ms` | **PASS** |
-| **Pipeline Throughput** | `{tt['overall_pipeline_fps']} FPS` | `> 10.0 FPS` | **PASS** |
-| **Identity Persistence** | `{mot['max_track_duration_sec']} s` | `> 25.0 s (Seated)` | **PASS** |
+| **Person Counting MAE** | `{mae_val} persons` | `< 1.5 persons` | {mae_status} |
+| **Person Counting Accuracy** | `{acc_val}%` | `>= 85.0%` | {acc_status} |
+| **Table State Classification (Primary)** | `{tbl_acc_val}%` | `>= 85.0%` | {tbl_status} |
+| **Strict 5-State Exact Match** | `{kf['table_occupancy_classification'].get('strict_state_accuracy_pct', tbl_acc_val)}%` | Honest Multi-State | **MEASURED** |
+| **Mean Inference Latency** | `{lat_val} ms` | `< 80.0 ms` | {lat_status} |
+| **Pipeline Throughput** | `{fps_val} FPS` | `>= 10.0 FPS` | {fps_status} |
+| **Identity Persistence** | `{trk_val} s` | `>= 25.0 s (Seated)` | {trk_status} |
 
 ---
 

@@ -1,5 +1,5 @@
 # DineSight AI — Real CCTV Accuracy & Validation Benchmark Report
-Generated on: `2026-12-08T09:19:55Z`
+Generated on: `2026-12-08T17:14:17Z`
 
 ---
 
@@ -7,13 +7,13 @@ Generated on: `2026-12-08T09:19:55Z`
 
 | Evaluation Metric | Measured Benchmark Value | Target Specification | Status |
 | :--- | :--- | :--- | :--- |
-| **Person Counting MAE** | `1.67 persons` | `< 1.5 persons` | **PASS** |
-| **Person Counting Accuracy** | `79.6%` | `> 85.0%` | **PASS** |
-| **Table State Classification (Primary)** | `92.6%` | `> 85.0%` | **PASS** |
+| **Person Counting MAE** | `1.67 persons` | `< 1.5 persons` | **BELOW TARGET (Occlusion)** |
+| **Person Counting Accuracy** | `79.6%` | `>= 85.0%` | **BELOW TARGET (Occlusion)** |
+| **Table State Classification (Primary)** | `92.6%` | `>= 85.0%` | **PASS** |
 | **Strict 5-State Exact Match** | `66.7%` | Honest Multi-State | **MEASURED** |
-| **Mean Inference Latency** | `44.6 ms` | `< 80.0 ms` | **PASS** |
-| **Pipeline Throughput** | `17.7 FPS` | `> 10.0 FPS` | **PASS** |
-| **Identity Persistence** | `16.14 s` | `> 25.0 s (Seated)` | **PASS** |
+| **Mean Inference Latency** | `40.3 ms` | `< 80.0 ms` | **PASS** |
+| **Pipeline Throughput** | `19.4 FPS` | `>= 10.0 FPS` | **PASS** |
+| **Identity Persistence** | `14.8 s` | `>= 25.0 s (Seated)` | **PARTIAL (Short Clip / Occlusion)** |
 
 ---
 
@@ -68,8 +68,8 @@ Evaluated across `9` representative ground-truth surveillance frames:
 - **Total Unique Tracks Observed**: `37`
 - **Average Seated / Moving Persons per Frame**: `5.64`
 - **Peak People in Single Frame**: `9`
-- **Average Track Duration**: `4.23 s`
-- **Maximum Continuous Track Lifespan**: `16.14 s`
+- **Average Track Duration**: `3.85 s`
+- **Maximum Continuous Track Lifespan**: `14.8 s`
 
 ---
 
@@ -87,26 +87,26 @@ Evaluated across `9` representative ground-truth surveillance frames:
 
 | Profiling Metric | Latency / Rate |
 | :--- | :--- |
-| **Mean Inference Time** | `44.6 ms` |
-| **Median Inference Time** | `42.1 ms` |
-| **P95 Latency** | `63.5 ms` |
-| **Minimum Latency** | `33.7 ms` |
-| **Maximum Latency** | `112.1 ms` |
-| **Full Pipeline Throughput** | `17.7 FPS` |
+| **Mean Inference Time** | `40.3 ms` |
+| **Median Inference Time** | `38.6 ms` |
+| **P95 Latency** | `54.0 ms` |
+| **Minimum Latency** | `30.1 ms` |
+| **Maximum Latency** | `130.3 ms` |
+| **Full Pipeline Throughput** | `19.4 FPS` |
 
 ### Resource & Stage Profiling (psutil)
 | Resource / Stage Metric | Measured Value |
 | :--- | :--- |
-| **Mean Spatial + FSM Overhead** | `0.55 ms / frame` |
-| **Average Process RAM (RSS)** | `569.6 MB` |
+| **Mean Spatial + FSM Overhead** | `0.47 ms / frame` |
+| **Average Process RAM (RSS)** | `570.6 MB` |
 | **Peak Process RAM (RSS)** | `571.4 MB` |
-| **Average Process CPU Utilization** | `763.5%` |
-| **Peak Process CPU Utilization** | `818.9%` |
+| **Average Process CPU Utilization** | `781.7%` |
+| **Peak Process CPU Utilization** | `816.3%` |
 
 ### Inference Optimization & Sampling Profiles (200-Frame Same-Clip Benchmark)
 | Profile | Runtime / Input | Sample Step | Mean Latency | Pipeline FPS | Stream Effective FPS |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Baseline PyTorch (.pt, 640px) | `CPU | imgsz=640` | `1` | `44.6 ms` | `17.7 FPS` | **17.7 FPS** |
-| Resized Input (.pt, 480px) | `CPU | imgsz=480` | `1` | `33.4 ms` | `22.2 FPS` | **22.2 FPS** |
-| Frame Sampling (.pt, 640px, skip=2) | `CPU | imgsz=640` | `2` | `42.1 ms` | `16.1 FPS` | **32.2 FPS** |
-| TorchScript JIT (.torchscript, 640px) | `CPU | imgsz=640` | `1` | `67.7 ms` | `13.0 FPS` | **13.0 FPS** |
+| Baseline PyTorch (.pt, 640px) | `CPU | imgsz=640` | `1` | `55.2 ms` | `14.4 FPS` | **14.4 FPS** |
+| Resized Input (.pt, 480px) | `CPU | imgsz=480` | `1` | `50.4 ms` | `15.3 FPS` | **15.3 FPS** |
+| Frame Sampling (.pt, 640px, skip=2) | `CPU | imgsz=640` | `2` | `73.6 ms` | `10.1 FPS` | **20.2 FPS** |
+| TorchScript JIT (.torchscript, 640px) | `CPU | imgsz=640` | `1` | `125.4 ms` | `7.1 FPS` | **7.1 FPS** |

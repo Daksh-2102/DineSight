@@ -58,7 +58,8 @@ function formatDurationShort(sec) {
 
 export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable, roiLayout: propRoiLayout = null }) {
   const [hoveredTable, setHoveredTable] = useState(null);
-  const { roiLayout: ctxRoiLayout } = useSystem();
+  const { roiLayout: ctxRoiLayout, theme } = useSystem();
+  const isLight = theme === 'light';
   const layout = propRoiLayout || ctxRoiLayout || FALLBACK_ROI_LAYOUT;
 
   const tables = layout?.tables || [];
@@ -81,44 +82,44 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable,
   function getTableStyle(state, isSelected, isHovered) {
     const norm = (state || 'VACANT').toUpperCase();
     let base = {
-      fill: 'rgba(16, 185, 129, 0.14)',
-      stroke: 'rgba(16, 185, 129, 0.70)',
-      textFill: '#34d399',
+      fill: isLight ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.14)',
+      stroke: isLight ? '#059669' : 'rgba(16, 185, 129, 0.70)',
+      textFill: isLight ? '#047857' : '#34d399',
       badgeLabel: 'VACANT',
     };
 
     if (norm === 'OCCUPIED') {
       base = {
-        fill: 'rgba(244, 63, 94, 0.18)',
-        stroke: 'rgba(244, 63, 94, 0.78)',
-        textFill: '#fb7185',
+        fill: isLight ? 'rgba(244, 63, 94, 0.16)' : 'rgba(244, 63, 94, 0.18)',
+        stroke: isLight ? '#e11d48' : 'rgba(244, 63, 94, 0.78)',
+        textFill: isLight ? '#be123c' : '#fb7185',
         badgeLabel: 'OCCUPIED',
       };
     } else if (norm === 'WAITING_FOR_FOOD') {
       base = {
-        fill: 'rgba(245, 158, 11, 0.18)',
-        stroke: 'rgba(245, 158, 11, 0.78)',
-        textFill: '#fbbf24',
+        fill: isLight ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.18)',
+        stroke: isLight ? '#d97706' : 'rgba(245, 158, 11, 0.78)',
+        textFill: isLight ? '#b45309' : '#fbbf24',
         badgeLabel: 'EST. WAITING',
       };
     } else if (norm === 'DINING') {
       base = {
-        fill: 'rgba(56, 189, 248, 0.18)',
-        stroke: 'rgba(56, 189, 248, 0.78)',
-        textFill: '#38bdf8',
+        fill: isLight ? 'rgba(56, 189, 248, 0.18)' : 'rgba(56, 189, 248, 0.18)',
+        stroke: isLight ? '#0284c7' : 'rgba(56, 189, 248, 0.78)',
+        textFill: isLight ? '#0369a1' : '#38bdf8',
         badgeLabel: 'EST. DINING',
       };
     } else if (norm === 'UNKNOWN') {
       base = {
-        fill: 'rgba(100, 116, 139, 0.18)',
-        stroke: 'rgba(148, 163, 184, 0.72)',
-        textFill: '#94a3b8',
+        fill: isLight ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.18)',
+        stroke: isLight ? '#64748b' : 'rgba(148, 163, 184, 0.72)',
+        textFill: isLight ? '#475569' : '#94a3b8',
         badgeLabel: 'UNKNOWN',
       };
     }
 
     base.strokeWidth = isSelected ? 4 : isHovered ? 3 : 2;
-    if (isSelected) base.stroke = '#60a5fa';
+    if (isSelected) base.stroke = isLight ? '#2563eb' : '#60a5fa';
     return base;
   }
 
@@ -138,12 +139,17 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable,
 
       <svg
         viewBox="0 0 1000 1000"
-        className="w-full h-full rounded-xl bg-[#070b14]"
+        className={`w-full h-full rounded-xl ${isLight ? 'bg-slate-50 border border-slate-200' : 'bg-[#070b14]'}`}
         preserveAspectRatio="xMidYMid meet"
       >
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(51, 65, 85, 0.22)" strokeWidth="1" />
+            <path
+              d="M 40 0 L 0 0 0 40"
+              fill="none"
+              stroke={isLight ? 'rgba(148, 163, 184, 0.25)' : 'rgba(51, 65, 85, 0.22)'}
+              strokeWidth="1"
+            />
           </pattern>
         </defs>
         <rect width="1000" height="1000" fill="url(#grid)" />
@@ -246,7 +252,8 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable,
                 x={center.x}
                 y={center.y - 22}
                 textAnchor="middle"
-                className="text-[22px] font-bold fill-white pointer-events-none"
+                fill={isLight ? '#0f172a' : '#ffffff'}
+                className="text-[22px] font-bold pointer-events-none"
               >
                 {table.id.toUpperCase().replace('_', ' ')}
               </text>
@@ -267,7 +274,8 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable,
                 x={center.x}
                 y={center.y + 34}
                 textAnchor="middle"
-                className="text-[14px] font-mono fill-slate-300 pointer-events-none"
+                fill={isLight ? '#334155' : '#cbd5e1'}
+                className="text-[14px] font-mono pointer-events-none"
               >
                 {occupantCount}/{capacity} Seated{tablewareDetected ? ' • Cues' : ''}
               </text>
@@ -278,7 +286,8 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable,
                   x={center.x}
                   y={center.y + 56}
                   textAnchor="middle"
-                  className="text-[13px] font-mono fill-slate-400 pointer-events-none"
+                  fill={isLight ? '#475569' : '#94a3b8'}
+                  className="text-[13px] font-mono pointer-events-none"
                 >
                   {formatDurationShort(occDurationSec)}
                 </text>

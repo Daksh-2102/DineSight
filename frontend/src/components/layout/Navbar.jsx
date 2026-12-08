@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSystem } from '../../context/SystemContext';
-import { Server, Video, RefreshCw, LogOut, UserCheck, Menu, Film } from 'lucide-react';
+import { Server, Video, RefreshCw, LogOut, UserCheck, Menu, Film, Sun, Moon } from 'lucide-react';
 
 const ROUTE_TITLES = {
   '/': 'Operations Overview',
@@ -25,6 +25,8 @@ export function Navbar({ onRefresh, onOpenMenu }) {
     lastSync,
     user,
     logout,
+    theme,
+    toggleTheme,
   } = useSystem();
   const location = useLocation();
   const pageTitle = ROUTE_TITLES[location.pathname] || 'Operations Console';
@@ -121,6 +123,26 @@ export function Navbar({ onRefresh, onOpenMenu }) {
             </span>
           </div>
         )}
+
+        {/* Theme Switcher (Light / Dark Mode) */}
+        <button
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
+              <span className="hidden md:inline">Light</span>
+            </>
+          ) : (
+            <>
+              <Moon className="h-3.5 w-3.5 text-blue-600" />
+              <span className="hidden md:inline">Dark</span>
+            </>
+          )}
+        </button>
 
         {/* Manual Refresh */}
         {onRefresh && (

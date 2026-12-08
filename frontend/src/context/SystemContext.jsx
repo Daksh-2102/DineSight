@@ -18,6 +18,28 @@ export function SystemProvider({ children }) {
   const [refreshInterval, setRefreshInterval] = useState(3000); // ms
   const [lastSync, setLastSync] = useState(null);
 
+  // Theme state ('dark' | 'light'), persisted in localStorage
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dinesight_theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('dinesight_theme', theme);
+    } catch {}
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
   // Role-based authentication state ('owner' | 'manager')
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(Boolean(getAuthToken()));
@@ -131,6 +153,9 @@ export function SystemProvider({ children }) {
         authChecking,
         isAuthenticated,
         isOwner,
+        theme,
+        setTheme,
+        toggleTheme,
         login,
         logout,
       }}

@@ -8,11 +8,14 @@ import {
   CheckCircle2,
   ExternalLink,
   Users,
-  Lock
+  Lock,
+  Sun,
+  Moon,
+  Palette
 } from 'lucide-react';
 
 export function Settings() {
-  const { backendHealth, refreshInterval, setRefreshInterval, isConnected, user, isOwner } = useSystem();
+  const { backendHealth, refreshInterval, setRefreshInterval, isConnected, user, isOwner, theme, setTheme } = useSystem();
   const [apiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000');
   const [accounts, setAccounts] = useState([]);
 
@@ -35,7 +38,62 @@ export function Settings() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Theme / Appearance Switcher Card */}
+        <div className="ds-card p-5 space-y-4">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Palette className="h-4 w-4 text-amber-400" />
+            Interface Theme
+          </h3>
+          <p className="text-[11px] text-slate-400">
+            Choose between crisp Daylight Light Mode and Midnight Dark SaaS Mode. Saved automatically across sessions.
+          </p>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
+                theme === 'light'
+                  ? 'bg-blue-600/15 border-blue-500/60 ring-1 ring-blue-500/30'
+                  : 'bg-slate-900 border-slate-800/80 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <Sun className="h-4 w-4 text-amber-500" />
+                {theme === 'light' && (
+                  <span className="text-[10px] font-bold uppercase text-blue-400">Active</span>
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-white">Light Mode</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Bright daylight UI</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-2 ${
+                theme === 'dark'
+                  ? 'bg-blue-600/15 border-blue-500/60 ring-1 ring-blue-500/30'
+                  : 'bg-slate-900 border-slate-800/80 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <Moon className="h-4 w-4 text-blue-400" />
+                {theme === 'dark' && (
+                  <span className="text-[10px] font-bold uppercase text-blue-400">Active</span>
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-white">Dark Mode</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Sleek dark console</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Backend Connection Diagnostics */}
         <div className="ds-card p-5 space-y-4">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">

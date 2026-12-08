@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useSystem } from '../context/SystemContext';
-import { Lock, User, Eye, ShieldCheck, AlertCircle, LogIn } from 'lucide-react';
+import { Lock, User, Eye, ShieldCheck, AlertCircle, LogIn, Sun, Moon } from 'lucide-react';
 
 export function Login() {
-  const { login, isConnected } = useSystem();
+  const { login, isConnected, theme, toggleTheme } = useSystem();
   const [username, setUsername] = useState('owner');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -32,6 +32,26 @@ export function Login() {
     <div className="min-h-screen bg-[#070b14] text-slate-100 flex items-center justify-center p-6 relative overflow-hidden">
       {/* Subtle architectural radial glow */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(37,99,235,0.14),_transparent_55%)]" />
+
+      {/* Top-right Theme Toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        className="absolute top-5 right-5 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-medium text-slate-300 hover:border-slate-700 transition-colors shadow-sm"
+      >
+        {theme === 'dark' ? (
+          <>
+            <Sun className="h-3.5 w-3.5 text-amber-400" />
+            <span>Light Mode</span>
+          </>
+        ) : (
+          <>
+            <Moon className="h-3.5 w-3.5 text-blue-600" />
+            <span>Dark Mode</span>
+          </>
+        )}
+      </button>
 
       <div className="relative w-full max-w-md space-y-6">
         {/* Branding Header */}

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-08T09:19:55Z",
+  "timestamp": "2026-12-08T17:14:17Z",
   "benchmark_config": {
     "video": "1796713816471.mp4",
     "model": "data/models/yolov8n.pt",
@@ -512,27 +512,27 @@
     "sample_step": 1,
     "hardware_device": "CPU",
     "resource_profiling": {
-      "avg_cpu_percent": 763.5,
-      "peak_cpu_percent": 818.9,
-      "avg_ram_mb": 569.6,
+      "avg_cpu_percent": 781.7,
+      "peak_cpu_percent": 816.3,
+      "avg_ram_mb": 570.6,
       "peak_ram_mb": 571.4,
-      "mean_spatial_fsm_ms": 0.55
+      "mean_spatial_fsm_ms": 0.47
     },
     "timing_and_throughput": {
-      "overall_pipeline_fps": 17.7,
-      "mean_inference_time_ms": 44.6,
-      "median_inference_time_ms": 42.1,
-      "p95_inference_time_ms": 63.5,
-      "min_inference_time_ms": 33.7,
-      "max_inference_time_ms": 112.1
+      "overall_pipeline_fps": 19.4,
+      "mean_inference_time_ms": 40.3,
+      "median_inference_time_ms": 38.6,
+      "p95_inference_time_ms": 54.0,
+      "min_inference_time_ms": 30.1,
+      "max_inference_time_ms": 130.3
     },
     "multi_object_tracking": {
       "total_unique_tracks": 37,
       "avg_persons_per_frame": 5.64,
       "max_persons_in_single_frame": 9,
       "avg_tableware_per_frame": 0.0,
-      "avg_track_duration_sec": 4.23,
-      "max_track_duration_sec": 16.14
+      "avg_track_duration_sec": 3.85,
+      "max_track_duration_sec": 14.8
     },
     "operations_and_flow": {
       "final_queue_length": 0,
@@ -586,33 +586,33 @@
       "profile": "Baseline PyTorch (.pt, 640px)",
       "runtime": "CPU | imgsz=640",
       "sample_step": 1,
-      "mean_inference_time_ms": 44.6,
-      "overall_pipeline_fps": 17.7,
-      "effective_stream_fps": 17.7
+      "mean_inference_time_ms": 55.2,
+      "overall_pipeline_fps": 14.4,
+      "effective_stream_fps": 14.4
     },
     {
       "profile": "Resized Input (.pt, 480px)",
       "runtime": "CPU | imgsz=480",
       "sample_step": 1,
-      "mean_inference_time_ms": 33.4,
-      "overall_pipeline_fps": 22.2,
-      "effective_stream_fps": 22.2
+      "mean_inference_time_ms": 50.4,
+      "overall_pipeline_fps": 15.3,
+      "effective_stream_fps": 15.3
     },
     {
       "profile": "Frame Sampling (.pt, 640px, skip=2)",
       "runtime": "CPU | imgsz=640",
       "sample_step": 2,
-      "mean_inference_time_ms": 42.1,
-      "overall_pipeline_fps": 16.1,
-      "effective_stream_fps": 32.2
+      "mean_inference_time_ms": 73.6,
+      "overall_pipeline_fps": 10.1,
+      "effective_stream_fps": 20.2
     },
     {
       "profile": "TorchScript JIT (.torchscript, 640px)",
       "runtime": "CPU | imgsz=640",
       "sample_step": 1,
-      "mean_inference_time_ms": 67.7,
-      "overall_pipeline_fps": 13.0,
-      "effective_stream_fps": 13.0
+      "mean_inference_time_ms": 125.4,
+      "overall_pipeline_fps": 7.1,
+      "effective_stream_fps": 7.1
     }
   ]
 }
