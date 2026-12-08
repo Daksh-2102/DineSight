@@ -70,6 +70,7 @@ class ByteTracker:
         device: Optional[str] = None,
         imgsz: int = 640,
         include_tableware: bool = False,
+        half: Optional[bool] = None,
     ):
         """
         Initialize the ByteTracker.
@@ -126,6 +127,9 @@ class ByteTracker:
             else:
                 self.device = "cpu"
                 self.device_name = "CPU"
+
+        is_cuda = self.device.startswith("cuda")
+        self.use_half: bool = is_cuda if half is None else (bool(half) and is_cuda)
 
         # Load YOLO model
         try:
@@ -209,16 +213,19 @@ class ByteTracker:
 
         # Run ByteTrack multi-object tracking via Ultralytics
         # persist=True tells the tracker that this frame is part of an ongoing video stream
-        results = self.model.track(
-            source=frame,
-            persist=True,
-            tracker=self.tracker_type,
-            conf=self.conf_threshold,
-            classes=self.target_classes,
-            imgsz=self.imgsz,
-            device=self.device,
-            verbose=False,
-        )
+        track_kwargs = {
+            "source": frame,
+            "persist": True,
+            "tracker": self.tracker_type,
+            "conf": self.conf_threshold,
+            "classes": self.target_classes,
+            "imgsz": self.imgsz,
+            "device": self.device,
+            "verbose": False,
+        }
+        if self.use_half:
+            track_kwargs["half"] = True
+        results = self.model.track(**track_kwargs)
 
         t_end = time.perf_counter()
         delta_s = t_end - t_start

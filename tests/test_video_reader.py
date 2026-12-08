@@ -94,6 +94,41 @@ class TestVideoReader(unittest.TestCase):
             VideoReader("data/sample_videos/non_existent_file.mp4")
         print(" [PASS] Missing file error handling test")
 
+    def test_07_live_rtsp_reconnection_and_health_metrics(self):
+        """Test live RTSP/camera failure recovery, dropped frame counter, and health metrics."""
+        import numpy as np
+        from unittest.mock import MagicMock, patch
+
+        fake_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        cap_initial = MagicMock()
+        cap_initial.isOpened.return_value = True
+        cap_initial.get.side_effect = lambda prop: 640.0 if prop == 3 else (480.0 if prop == 4 else 25.0)
+        cap_initial.read.return_value = (False, None)
+
+        cap_recovered = MagicMock()
+        cap_recovered.isOpened.return_value = True
+        cap_recovered.get.side_effect = lambda prop: 640.0 if prop == 3 else (480.0 if prop == 4 else 25.0)
+        cap_recovered.read.return_value = (True, fake_frame)
+
+        with patch("cv2.VideoCapture", side_effect=[cap_initial, cap_recovered]):
+            reader = VideoReader(
+                "rtsp://user:pass@192.168.1.50:554/stream1",
+                target_size=(640, 480),
+                max_reconnect_attempts=2,
+                reconnect_backoff_sec=0.0,
+            )
+            self.assertTrue(reader.is_live)
+            self.assertTrue(reader.is_rtsp)
+            success, frame, _ = reader.read_frame()
+            self.assertTrue(success)
+            self.assertIsNotNone(frame)
+            health = reader.get_health_metrics()
+            self.assertEqual(health["dropped_frames"], 1)
+            self.assertEqual(health["reconnect_count"], 1)
+            self.assertTrue(health["is_connected"])
+            reader.release()
+        print(" [PASS] Live RTSP reconnection and health telemetry test")
+
 
 if __name__ == "__main__":
     print("\nRunning DineSight AI - Phase 1 Test Suite...\n" + "=" * 50)

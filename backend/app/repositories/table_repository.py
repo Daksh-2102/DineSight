@@ -24,11 +24,17 @@ class TableRepository:
         """Retrieve a table by its unique identifier (e.g. 'table_1')."""
         return self.db.query(RestaurantTable).filter(RestaurantTable.id == table_id).first()
 
-    def get_all(self, active_only: bool = True) -> List[RestaurantTable]:
-        """Retrieve all registered tables, ordered by ID."""
+    def get_all(
+        self,
+        active_only: bool = True,
+        table_ids: Optional[List[str]] = None,
+    ) -> List[RestaurantTable]:
+        """Retrieve registered tables, optionally filtered to a specific ROI layout table ID list."""
         query = self.db.query(RestaurantTable)
         if active_only:
             query = query.filter(RestaurantTable.is_active == True)  # noqa: E712
+        if table_ids:
+            query = query.filter(RestaurantTable.id.in_(table_ids))
         return query.order_by(RestaurantTable.id.asc()).all()
 
     def create_or_update(

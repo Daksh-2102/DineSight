@@ -2,14 +2,7 @@
 DineSight AI - Pipeline Event Adapter (Module 4: Services)
 ==========================================================
 Bridges Phase 3 Computer Vision components (TableStateEngine, QueueMonitor,
-EntranceMonitor) directly into the SQLite database layer.
-
-Key Responsibilities:
-1. Detects meaningful table state transitions (e.g. VACANT -> OCCUPIED).
-2. Persists newly completed anonymous queue waiting sessions.
-3. Periodically records macro-level occupancy snapshots on a configurable timer.
-4. Logs directional customer entrance & exit footfall crossings.
-5. Keeps database writes strictly decoupled from OpenCV video inference frame loops.
+EntranceMonitor) directly into the SQLite database layer with test-session isolation.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -27,7 +20,7 @@ from backend.app.services.live_state_service import LiveStateService
 class PipelineEventAdapter:
     """
     Event logging adapter connecting Phase 3 in-memory telemetry
-    to SQLite persistent storage.
+    to SQLite persistent storage within an isolated `session_id`.
     """
 
     def __init__(
@@ -35,10 +28,18 @@ class PipelineEventAdapter:
         db: Session,
         snapshot_interval_sec: float = 10.0,
         live_service: Optional[LiveStateService] = None,
+        session_id: str = "LEGACY_SESSION",
+        queue_supported: bool = True,
+        entrance_supported: bool = True,
+        base_timestamp_utc: Optional[datetime] = None,
     ):
         self.db = db
         self.snapshot_interval_sec = snapshot_interval_sec
         self.live_service = live_service or LiveStateService()
+        self.session_id = session_id or "LEGACY_SESSION"
+        self.queue_supported = queue_supported
+        self.entrance_supported = entrance_supported
+        self._base_timestamp_utc = base_timestamp_utc
 
         # Repositories
         self.table_repo = TableRepository(db)
@@ -53,12 +54,12 @@ class PipelineEventAdapter:
         self._last_entries: int = 0
         self._last_exits: int = 0
         self._last_snapshot_wall_time: float = 0.0
+        self._last_snapshot_video_sec: Optional[float] = None
 
     def seed_tables_if_needed(self, config_path: str = "config/rois.json") -> None:
-        """Seed tables in SQLite from config/rois.json if database is currently empty."""
+        """Sync tables in SQLite from the active ROI config (non-destructive upsert)."""
         try:
-            if self.table_repo.count_active() == 0:
-                self.table_repo.seed_from_config(config_path)
+            self.table_repo.seed_from_config(config_path)
         except Exception as e:
             print(f"[PipelineEventAdapter] Warning: Auto-seed skipped: {e}")
 
@@ -71,16 +72,19 @@ class PipelineEventAdapter:
         now_sec: Optional[float] = None,
         current_fps: float = 0.0,
         timestamp_override: Optional[datetime] = None,
+        active_customers: Optional[int] = None,
     ) -> Dict[str, int]:
         """
-        Process a telemetry frame payload:
-        - Logs table state transitions when states change.
-        - Logs newly completed queue sessions.
-        - Generates periodic occupancy snapshots.
-        - Logs entrance footfall events.
-        - Updates the in-memory LiveStateService.
+        Process a telemetry frame payload into SQLite under `self.session_id`
+        and update `LiveStateService`.
         """
-        now_dt = timestamp_override or datetime.now(timezone.utc)
+        if timestamp_override is not None:
+            now_dt = timestamp_override
+        elif self._base_timestamp_utc is not None and now_sec is not None:
+            now_dt = self._base_timestamp_utc + timedelta(seconds=float(now_sec))
+        else:
+            now_dt = datetime.now(timezone.utc)
+
         now_wall = time.time()
         counts = {
             "table_events_logged": 0,
@@ -94,10 +98,11 @@ class PipelineEventAdapter:
         # -----------------------------------------------------------------
         self.live_service.update_live_telemetry(
             table_statuses=table_statuses,
-            queue_metrics=queue_metrics,
-            entrance_metrics=entrance_metrics,
+            queue_metrics=queue_metrics if self.queue_supported else {},
+            entrance_metrics=entrance_metrics if self.entrance_supported else {},
             current_fps=current_fps,
             pipeline_mode="RUNNING",
+            active_customers=active_customers,
         )
 
         # -----------------------------------------------------------------
@@ -109,11 +114,9 @@ class PipelineEventAdapter:
             has_tw = status.get("tableware_detected", False)
 
             if table_id not in self._last_states:
-                # Initial registration for this table
                 self._last_states[table_id] = curr_state
                 self._last_tableware[table_id] = has_tw
 
-                # If table is initially occupied upon startup, record initial state
                 if curr_state != "VACANT":
                     self.event_repo.create_table_event(
                         table_id=table_id,
@@ -122,13 +125,13 @@ class PipelineEventAdapter:
                         occupant_count=occupants,
                         tableware_detected=has_tw,
                         timestamp=now_dt,
+                        session_id=self.session_id,
                     )
                     counts["table_events_logged"] += 1
             else:
                 prev_state = self._last_states[table_id]
                 prev_tw = self._last_tableware.get(table_id, False)
 
-                # Transition detected: record only when state changes or tableware appears
                 if curr_state != prev_state or (has_tw != prev_tw and curr_state != "VACANT"):
                     self.event_repo.create_table_event(
                         table_id=table_id,
@@ -137,20 +140,20 @@ class PipelineEventAdapter:
                         occupant_count=occupants,
                         tableware_detected=has_tw,
                         timestamp=now_dt,
+                        session_id=self.session_id,
                     )
                     self._last_states[table_id] = curr_state
                     self._last_tableware[table_id] = has_tw
                     counts["table_events_logged"] += 1
 
         # -----------------------------------------------------------------
-        # 3. Queue Waiting Session Persistence
+        # 3. Queue Waiting Session Persistence (Only if queue_supported)
         # -----------------------------------------------------------------
-        if completed_queue_sessions is not None:
+        if self.queue_supported and completed_queue_sessions is not None:
             total_completed = len(completed_queue_sessions)
             if total_completed > self._processed_queue_sessions_count:
                 new_sessions = completed_queue_sessions[self._processed_queue_sessions_count:total_completed]
                 for sess in new_sessions:
-                    # Resolve duration and timestamps
                     if hasattr(sess, "entry_time") and hasattr(sess, "exit_time"):
                         dur = sess.elapsed_wait(sess.exit_time)
                         t_exit = now_dt
@@ -168,24 +171,44 @@ class PipelineEventAdapter:
                         entered_at=t_entry,
                         exited_at=t_exit,
                         waiting_duration_seconds=dur,
+                        session_id=self.session_id,
                     )
                     counts["queue_sessions_logged"] += 1
 
                 self._processed_queue_sessions_count = total_completed
 
         # -----------------------------------------------------------------
-        # 4. Periodic Macro-Occupancy Snapshots
+        # 4. Periodic Macro-Occupancy Snapshots (Video-time or Wall-time)
         # -----------------------------------------------------------------
-        time_elapsed = now_wall - self._last_snapshot_wall_time
-        if self._last_snapshot_wall_time == 0.0 or time_elapsed >= self.snapshot_interval_sec:
+        should_snap = False
+        if self._base_timestamp_utc is not None and now_sec is not None:
+            if (
+                self._last_snapshot_video_sec is None
+                or (float(now_sec) - self._last_snapshot_video_sec) >= self.snapshot_interval_sec
+            ):
+                should_snap = True
+                self._last_snapshot_video_sec = float(now_sec)
+        else:
+            if (
+                self._last_snapshot_wall_time == 0.0
+                or (now_wall - self._last_snapshot_wall_time) >= self.snapshot_interval_sec
+            ):
+                should_snap = True
+                self._last_snapshot_wall_time = now_wall
+
+        if should_snap:
             total_tbls = len(table_statuses)
             occ_tbls = sum(
                 1 for s in table_statuses.values()
-                if s.get("state") not in ("VACANT", "NONE")
+                if s.get("state") not in ("VACANT", "NONE", "UNKNOWN")
             )
-            vac_tbls = total_tbls - occ_tbls
+            unknown_tbls = sum(
+                1 for s in table_statuses.values()
+                if s.get("state") == "UNKNOWN"
+            )
+            vac_tbls = max(0, total_tbls - occ_tbls - unknown_tbls)
             occ_pct = (occ_tbls / max(1, total_tbls)) * 100.0 if total_tbls > 0 else 0.0
-            q_len = (queue_metrics or {}).get("current_queue_length", 0)
+            q_len = (queue_metrics or {}).get("current_queue_length", 0) if self.queue_supported else 0
 
             self.analytics_repo.create_snapshot(
                 total_tables=total_tbls,
@@ -194,27 +217,31 @@ class PipelineEventAdapter:
                 occupancy_percentage=occ_pct,
                 queue_length=q_len,
                 recorded_at=now_dt,
+                session_id=self.session_id,
             )
-            self._last_snapshot_wall_time = now_wall
             counts["snapshots_logged"] += 1
 
         # -----------------------------------------------------------------
-        # 5. Entrance Footfall Crossing Logging
+        # 5. Entrance Footfall Crossing Logging (Only if entrance_supported)
         # -----------------------------------------------------------------
-        if entrance_metrics is not None:
+        if self.entrance_supported and entrance_metrics is not None:
             entries = entrance_metrics.get("total_entries", 0)
             exits = entrance_metrics.get("total_exits", 0)
             net = entrance_metrics.get("net_occupants", 0)
 
             if entries > self._last_entries:
                 for _ in range(entries - self._last_entries):
-                    self.event_repo.create_footfall_event("ENTRY", net_occupants=net, timestamp=now_dt)
+                    self.event_repo.create_footfall_event(
+                        "ENTRY", net_occupants=net, timestamp=now_dt, session_id=self.session_id
+                    )
                     counts["footfall_events_logged"] += 1
                 self._last_entries = entries
 
             if exits > self._last_exits:
                 for _ in range(exits - self._last_exits):
-                    self.event_repo.create_footfall_event("EXIT", net_occupants=net, timestamp=now_dt)
+                    self.event_repo.create_footfall_event(
+                        "EXIT", net_occupants=net, timestamp=now_dt, session_id=self.session_id
+                    )
                     counts["footfall_events_logged"] += 1
                 self._last_exits = exits
 
@@ -228,4 +255,5 @@ class PipelineEventAdapter:
         self._last_entries = 0
         self._last_exits = 0
         self._last_snapshot_wall_time = 0.0
+        self._last_snapshot_video_sec = None
         self.live_service.reset()

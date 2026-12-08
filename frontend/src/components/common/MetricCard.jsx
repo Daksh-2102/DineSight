@@ -1,67 +1,84 @@
 import React from 'react';
 
-export function MetricCard({ 
-  title, 
-  value, 
-  subtitle, 
-  icon: Icon, 
-  color = 'blue', 
+export function MetricCard({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  color = 'blue',
   trend = null,
-  loading = false 
+  loading = false,
 }) {
   const colorStyles = {
     blue: {
-      iconBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-      border: 'hover:border-blue-500/30',
+      accent: 'from-blue-500/70 via-blue-400/20 to-transparent',
+      iconBg: 'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/25',
+      border: 'hover:border-blue-500/35',
     },
     emerald: {
-      iconBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-      border: 'hover:border-emerald-500/30',
+      accent: 'from-emerald-500/70 via-emerald-400/20 to-transparent',
+      iconBg: 'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/25',
+      border: 'hover:border-emerald-500/35',
     },
     rose: {
-      iconBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-      border: 'hover:border-rose-500/30',
+      accent: 'from-rose-500/70 via-rose-400/20 to-transparent',
+      iconBg: 'bg-rose-500/10 text-rose-400 ring-1 ring-rose-500/25',
+      border: 'hover:border-rose-500/35',
     },
     amber: {
-      iconBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-      border: 'hover:border-amber-500/30',
+      accent: 'from-amber-500/70 via-amber-400/20 to-transparent',
+      iconBg: 'bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/25',
+      border: 'hover:border-amber-500/35',
     },
     purple: {
-      iconBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-      border: 'hover:border-purple-500/30',
+      accent: 'from-purple-500/70 via-purple-400/20 to-transparent',
+      iconBg: 'bg-purple-500/10 text-purple-400 ring-1 ring-purple-500/25',
+      border: 'hover:border-purple-500/35',
     },
   }[color] || {
-    iconBg: 'bg-slate-800 text-slate-400 border-slate-700',
+    accent: 'from-slate-500/40 to-transparent',
+    iconBg: 'bg-slate-800 text-slate-400 ring-1 ring-slate-700',
     border: 'hover:border-slate-700',
   };
 
   return (
-    <div className={`relative overflow-hidden rounded-xl bg-slate-800/60 border border-slate-700/60 p-5 shadow-sm backdrop-blur transition-all ${colorStyles.border}`}>
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{title}</p>
+    <div
+      className={`group relative overflow-hidden rounded-2xl bg-[#0b1120]/90 border border-slate-800/80 p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_10px_28px_-14px_rgba(0,0,0,0.75)] transition-all duration-200 hover:-translate-y-0.5 ${colorStyles.border}`}
+    >
+      {/* Subtle top semantic hairline */}
+      <div className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${colorStyles.accent}`} />
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            {title}
+          </p>
           {loading ? (
-            <div className="mt-2 h-8 w-24 animate-pulse rounded bg-slate-700" />
+            <div className="mt-2.5 h-8 w-24 animate-pulse rounded-lg bg-slate-800" />
           ) : (
-            <h3 className="mt-1 text-2xl font-bold tracking-tight text-white">{value}</h3>
+            <h3 className="mt-1.5 text-2xl sm:text-[26px] font-bold tracking-tight text-white tabular-metrics">
+              {value}
+            </h3>
           )}
           {subtitle && (
-            <p className="mt-1 text-xs text-slate-400 flex items-center gap-1.5">
-              {subtitle}
-            </p>
+            <p className="mt-1 text-xs text-slate-400 truncate">{subtitle}</p>
           )}
         </div>
         {Icon && (
-          <div className={`rounded-lg border p-2.5 ${colorStyles.iconBg}`}>
+          <div className={`rounded-xl p-2.5 shrink-0 transition-transform duration-200 group-hover:scale-105 ${colorStyles.iconBg}`}>
             <Icon className="h-5 w-5" />
           </div>
         )}
       </div>
 
       {trend && (
-        <div className="mt-3 pt-3 border-t border-slate-700/40 text-xs flex items-center justify-between text-slate-400">
+        <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs flex items-center justify-between text-slate-400">
           <span>{trend.label}</span>
-          <span className={trend.positive ? 'text-emerald-400 font-medium' : 'text-slate-400'}>
+          <span
+            className={`font-medium tabular-metrics ${
+              trend.positive ? 'text-emerald-400' : 'text-slate-300'
+            }`}
+          >
             {trend.value}
           </span>
         </div>

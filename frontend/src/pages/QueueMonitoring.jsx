@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { useSystem } from '../context/SystemContext';
 import { queueService } from '../services/queueService';
 import { usePolling } from '../hooks/usePolling';
 import { MetricCard } from '../components/common/MetricCard';
@@ -6,20 +7,21 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { Users, Clock, History, UserCheck, AlertCircle } from 'lucide-react';
 
 export function QueueMonitoring() {
-  const { data: queueLive, error: liveError } = usePolling(
-    queueService.getCurrentQueue,
-    2000
-  );
+  const { activeSessionId } = useSystem();
 
-  const { data: queueStats, error: statsError } = usePolling(
-    queueService.getQueueStatistics,
-    5000
-  );
+  const fetchCurrent = useCallback(() => queueService.getCurrentQueue(activeSessionId), [activeSessionId]);
+  const fetchStats = useCallback(() => queueService.getQueueStatistics(null, null, activeSessionId), [activeSessionId]);
+  const fetchHist = useCallback(() => queueService.getQueueHistory(20, 0, activeSessionId), [activeSessionId]);
 
-  const { data: queueHistory } = usePolling(
-    () => queueService.getQueueHistory(20, 0),
-    10000
-  );
+  const { data: queueLive, error: liveError } = usePolling(fetchCurrent, 2000);
+  const { data: queueStats } = usePolling(fetchStats, 5000);
+  const { data: queueHistory } = usePolling(fetchHist, 10000);
+
+  const isQueueAvailable = queueLive?.available !== false && queueStats?.available !== false;
+  const unavailableReason =
+    queueLive?.message ||
+    queueStats?.message ||
+    'No dedicated waiting queue lane is visible in this camera perspective.';
 
   const currentLength = queueLive?.current_queue_length ?? 0;
   const counterCount = queueLive?.counter_count ?? 0;
@@ -43,45 +45,59 @@ export function QueueMonitoring() {
 
       {liveError && <ErrorBanner message={liveError.message} />}
 
+      {!isQueueAvailable && (
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 flex items-start gap-3 text-xs text-amber-200">
+          <AlertCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold text-amber-300">
+              Queue Analytics Unavailable for Active Camera Perspective ({activeSessionId || 'Current Session'})
+            </p>
+            <p className="mt-1 text-amber-200/80">
+              {unavailableReason} Queue wait metrics are reported as Unavailable rather than zero to avoid misleading operational assumptions.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Current Queue Length"
-          value={`${currentLength} Patrons`}
-          subtitle="Waiting in queue ROI polygon"
+          value={isQueueAvailable ? `${currentLength} Patrons` : 'Unavailable'}
+          subtitle={isQueueAvailable ? 'Waiting in queue ROI polygon' : 'No calibrated queue lane'}
           icon={Users}
-          color={currentLength > 3 ? 'rose' : currentLength > 0 ? 'amber' : 'blue'}
+          color={isQueueAvailable ? (currentLength > 3 ? 'rose' : currentLength > 0 ? 'amber' : 'blue') : 'slate'}
         />
 
         <MetricCard
           title="At Service Counter"
-          value={`${counterCount} Patrons`}
-          subtitle="Ordering / Service Point"
+          value={isQueueAvailable ? `${counterCount} Patrons` : 'Unavailable'}
+          subtitle={isQueueAvailable ? 'Ordering / Service Point' : 'Service counter occluded'}
           icon={UserCheck}
-          color="purple"
+          color={isQueueAvailable ? 'purple' : 'slate'}
         />
 
         <MetricCard
           title="Longest Active Wait"
-          value={`${longestWaitSec.toFixed(1)}s`}
-          subtitle="Current in-memory timer"
+          value={isQueueAvailable ? `${longestWaitSec.toFixed(1)}s` : 'Unavailable'}
+          subtitle={isQueueAvailable ? 'Current in-memory timer' : 'Not measured'}
           icon={Clock}
-          color={longestWaitSec > 60 ? 'rose' : 'amber'}
+          color={isQueueAvailable ? (longestWaitSec > 60 ? 'rose' : 'amber') : 'slate'}
         />
 
         <MetricCard
           title="Historical Avg Wait"
-          value={`${avgWait.toFixed(1)}s`}
-          subtitle={`Across ${totalSessions} completed sessions`}
+          value={isQueueAvailable ? `${avgWait.toFixed(1)}s` : 'Unavailable'}
+          subtitle={isQueueAvailable ? `Across ${totalSessions} completed sessions` : 'Not measured'}
           icon={History}
-          color="emerald"
+          color={isQueueAvailable ? 'emerald' : 'slate'}
         />
       </div>
 
       {/* Active Waiters & Statistics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active Waiters Panel */}
-        <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 shadow-sm">
+        <div className="ds-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -127,7 +143,7 @@ export function QueueMonitoring() {
         </div>
 
         {/* Statistical Aggregates */}
-        <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 shadow-sm space-y-4">
+        <div className="ds-card p-5 space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <History className="h-4 w-4 text-blue-400" />
@@ -169,7 +185,7 @@ export function QueueMonitoring() {
       </div>
 
       {/* Completed Queue Sessions Table */}
-      <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 shadow-sm">
+      <div className="ds-card p-5">
         <h3 className="text-sm font-semibold text-white mb-3">Completed Queue Sessions History</h3>
 
         <div className="overflow-x-auto">

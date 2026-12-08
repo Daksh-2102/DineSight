@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class QueueSessionRead(BaseModel):
     """Schema for reading completed anonymous queue waiting sessions."""
     id: int
+    session_id: str = "LEGACY_SESSION"
     entered_at: datetime
     exited_at: datetime
     waiting_duration_seconds: float
@@ -31,18 +32,23 @@ class ActiveWaiter(BaseModel):
 class QueueCurrentResponse(BaseModel):
     """Schema for live in-memory queue status."""
     is_live: bool = Field(..., description="True if video inference pipeline is active")
-    current_queue_length: int = Field(0, description="Number of patrons waiting in line")
-    counter_count: int = Field(0, description="Number of patrons at service counter")
-    total_waiting_count: int = 0
-    longest_current_wait_sec: float = 0.0
-    current_service_time_sec: float = 0.0
+    available: bool = Field(True, description="True if camera view supports a calibrated queue zone")
+    session_id: Optional[str] = None
+    current_queue_length: Optional[int] = Field(0, description="Number of patrons waiting in line")
+    counter_count: Optional[int] = Field(0, description="Number of patrons at service counter")
+    total_waiting_count: Optional[int] = 0
+    longest_current_wait_sec: Optional[float] = 0.0
+    current_service_time_sec: Optional[float] = 0.0
     active_waiters: List[ActiveWaiter] = []
     message: Optional[str] = None
 
 
 class QueueStatisticsResponse(BaseModel):
     """Schema for aggregate queue waiting duration statistics."""
-    total_completed_sessions: int
-    avg_waiting_seconds: float
-    min_waiting_seconds: float
-    max_waiting_seconds: float
+    available: bool = Field(True, description="True if queue monitoring is supported for this session")
+    session_id: Optional[str] = None
+    total_completed_sessions: Optional[int] = 0
+    avg_waiting_seconds: Optional[float] = 0.0
+    min_waiting_seconds: Optional[float] = 0.0
+    max_waiting_seconds: Optional[float] = 0.0
+    message: Optional[str] = None

@@ -1,19 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext';
+import { authService } from '../services/authService';
 import { 
-  Settings as SettingsIcon, 
   Server, 
-  Database, 
-  Cpu, 
   ShieldCheck, 
   Sliders,
   CheckCircle2,
-  ExternalLink
+  ExternalLink,
+  Users,
+  Lock
 } from 'lucide-react';
 
 export function Settings() {
-  const { backendHealth, refreshInterval, setRefreshInterval, isConnected } = useSystem();
-  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000');
+  const { backendHealth, refreshInterval, setRefreshInterval, isConnected, user, isOwner } = useSystem();
+  const [apiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000');
+  const [accounts, setAccounts] = useState([]);
+
+  useEffect(() => {
+    if (!isOwner) return;
+    let mounted = true;
+    authService.listUsers().then((list) => {
+      if (mounted) setAccounts(list || []);
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, [isOwner]);
 
   return (
     <div className="space-y-6">
@@ -27,7 +37,7 @@ export function Settings() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Backend Connection Diagnostics */}
-        <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 space-y-4">
+        <div className="ds-card p-5 space-y-4">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">
             <Server className="h-4 w-4 text-blue-400" />
             FastAPI Backend Diagnostics
@@ -74,7 +84,7 @@ export function Settings() {
         </div>
 
         {/* Polling Interval Controls */}
-        <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5 space-y-4">
+        <div className="ds-card p-5 space-y-4">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">
             <Sliders className="h-4 w-4 text-purple-400" />
             Live Polling Frequency
@@ -102,8 +112,44 @@ export function Settings() {
         </div>
       </div>
 
+      {/* Role-Based Access Control Directory */}
+      <div className="ds-card p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Users className="h-4 w-4 text-blue-400" />
+            Role-Based Access Control (RBAC)
+          </h3>
+          {user && (
+            <span className="text-xs font-mono text-slate-400">
+              Signed in as: <strong className="text-white">{user.username}</strong> ({user.role})
+            </span>
+          )}
+        </div>
+
+        {isOwner ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {accounts.map((acc) => (
+              <div key={acc.username} className="rounded-xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-semibold text-white">{acc.full_name}</div>
+                  <div className="font-mono text-slate-400 text-[11px]">@{acc.username}</div>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300 font-bold uppercase text-[10px]">
+                  {acc.role}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3 text-xs text-slate-400 flex items-center gap-2">
+            <Lock className="h-4 w-4 text-amber-400" />
+            Account directory is restricted to Owner accounts. Manager role has operational monitoring &amp; export access.
+          </div>
+        )}
+      </div>
+
       {/* Architectural Guarantee Card */}
-      <div className="rounded-2xl bg-slate-950 border border-slate-800 p-5">
+      <div className="ds-card p-5">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-2">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           DineSight AI Architectural Guarantees

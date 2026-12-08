@@ -34,15 +34,19 @@ class TableLiveState(BaseModel):
     table_id: str
     table_name: str
     max_capacity: int
-    current_state: str = Field("VACANT", description="VACANT, OCCUPIED, WAITING_FOR_FOOD, DINING")
+    current_state: str = Field("VACANT", description="VACANT, OCCUPIED, WAITING_FOR_FOOD, DINING, UNKNOWN")
     occupant_count: int = 0
     tableware_detected: bool = False
+    is_estimated: bool = False
+    uncertainty_reason: Optional[str] = None
+    occupancy_duration_sec: float = 0.0
     last_updated: Optional[datetime] = None
 
 
 class TableStatesResponse(BaseModel):
     """Response schema for latest table states."""
     is_live: bool = Field(..., description="True if video inference pipeline is currently running")
+    session_id: Optional[str] = None
     total_tables: int
     occupied_tables: int
     vacant_tables: int

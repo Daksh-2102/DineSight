@@ -4,6 +4,28 @@
  */
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+const TOKEN_KEY = 'dinesight_auth_token';
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearAuthToken() {
+  setAuthToken(null);
+}
 
 export class ApiError extends Error {
   constructor(message, status = 0, data = null) {
@@ -16,8 +38,10 @@ export class ApiError extends Error {
 
 export async function apiRequest(endpoint, options = {}) {
   const url = `${BASE_URL}${endpoint}`;
+  const token = getAuthToken();
   const headers = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 

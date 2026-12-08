@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useSystem } from '../../context/SystemContext';
 import { tableService } from '../../services/tableService';
 import { StatusBadge } from '../common/StatusBadge';
 import { X, Users, Utensils, Clock, History, AlertCircle } from 'lucide-react';
 
 export function TableDetailDrawer({ tableId, liveState, onClose }) {
+  const { activeSessionId } = useSystem();
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [tableMeta, setTableMeta] = useState(null);
@@ -18,7 +20,7 @@ export function TableDetailDrawer({ tableId, liveState, onClose }) {
         const meta = await tableService.getTableById(tableId);
         if (mounted) setTableMeta(meta);
 
-        const hist = await tableService.getTableHistory(tableId, 20, 0);
+        const hist = await tableService.getTableHistory(tableId, 20, 0, activeSessionId);
         if (mounted) setHistory(hist.items || []);
       } catch (err) {
         console.error('Failed to load table details:', err);
@@ -29,7 +31,7 @@ export function TableDetailDrawer({ tableId, liveState, onClose }) {
 
     loadData();
     return () => { mounted = false; };
-  }, [tableId]);
+  }, [tableId, activeSessionId]);
 
   if (!tableId) return null;
 

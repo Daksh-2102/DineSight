@@ -26,10 +26,10 @@ class EventRepository:
         occupant_count: int = 0,
         tableware_detected: bool = False,
         timestamp: Optional[datetime] = None,
+        session_id: str = "LEGACY_SESSION",
     ) -> TableStateEvent:
         """
-        Record a state transition event for a dining table.
-        Avoids duplicate consecutive logs if previous_state == current_state.
+        Record a state transition event for a dining table within an isolated session.
         """
         event_time = timestamp or datetime.now(timezone.utc)
         if event_time.tzinfo is None:
@@ -37,6 +37,7 @@ class EventRepository:
 
         event = TableStateEvent(
             table_id=table_id,
+            session_id=session_id or "LEGACY_SESSION",
             previous_state=previous_state,
             current_state=current_state,
             occupant_count=occupant_count,
@@ -48,14 +49,16 @@ class EventRepository:
         self.db.refresh(event)
         return event
 
-    def get_latest_event_for_table(self, table_id: str) -> Optional[TableStateEvent]:
-        """Retrieve the most recent state transition event for a table."""
-        return (
-            self.db.query(TableStateEvent)
-            .filter(TableStateEvent.table_id == table_id)
-            .order_by(desc(TableStateEvent.event_timestamp), desc(TableStateEvent.id))
-            .first()
-        )
+    def get_latest_event_for_table(
+        self,
+        table_id: str,
+        session_id: Optional[str] = None,
+    ) -> Optional[TableStateEvent]:
+        """Retrieve the most recent state transition event for a table (optionally scoped to session)."""
+        query = self.db.query(TableStateEvent).filter(TableStateEvent.table_id == table_id)
+        if session_id:
+            query = query.filter(TableStateEvent.session_id == session_id)
+        return query.order_by(desc(TableStateEvent.event_timestamp), desc(TableStateEvent.id)).first()
 
     def get_events(
         self,
@@ -65,13 +68,15 @@ class EventRepository:
         end_time: Optional[datetime] = None,
         limit: int = 50,
         offset: int = 0,
+        session_id: Optional[str] = None,
     ) -> Tuple[List[TableStateEvent], int]:
         """
-        Query table state events with pagination and optional filtering.
-        Returns (items, total_count).
+        Query table state events with pagination and optional session/table filtering.
         """
         query = self.db.query(TableStateEvent)
 
+        if session_id:
+            query = query.filter(TableStateEvent.session_id == session_id)
         if table_id:
             query = query.filter(TableStateEvent.table_id == table_id)
         if event_type:
@@ -95,13 +100,15 @@ class EventRepository:
         direction: str,
         net_occupants: int = 0,
         timestamp: Optional[datetime] = None,
+        session_id: str = "LEGACY_SESSION",
     ) -> FootfallEvent:
-        """Record an entrance crossing event ('ENTRY' or 'EXIT')."""
+        """Record an entrance crossing event ('ENTRY' or 'EXIT') for a session."""
         event_time = timestamp or datetime.now(timezone.utc)
         if event_time.tzinfo is None:
             event_time = event_time.replace(tzinfo=timezone.utc)
 
         event = FootfallEvent(
+            session_id=session_id or "LEGACY_SESSION",
             direction=direction.upper(),
             net_occupants=net_occupants,
             event_timestamp=event_time,
@@ -115,9 +122,12 @@ class EventRepository:
         self,
         limit: int = 50,
         offset: int = 0,
+        session_id: Optional[str] = None,
     ) -> Tuple[List[FootfallEvent], int]:
-        """Retrieve paginated footfall crossing events."""
+        """Retrieve paginated footfall crossing events (optionally filtered by session)."""
         query = self.db.query(FootfallEvent)
+        if session_id:
+            query = query.filter(FootfallEvent.session_id == session_id)
         total_count = query.count()
         items = (
             query.order_by(desc(FootfallEvent.event_timestamp), desc(FootfallEvent.id))

@@ -185,6 +185,26 @@ class TestTableStateEngine(unittest.TestCase):
         self.assertFalse(session.get_status()["is_occupied"])
         print(" [PASS] Test 9: Vacant table with leftover tableware stays VACANT verified")
 
+    def test_10_unknown_state_on_low_confidence_or_uncertainty(self):
+        """Test that ambiguous low-confidence detections or occlusion transitions yield UNKNOWN."""
+        session = TableSession("table_4", dwell_time_sec=1.0, min_confirm_conf=0.35)
+        weak_track = [{"track_id": 21, "confidence": 0.18}]
+
+        session.update(weak_track, now=10.0)
+        st = session.update(weak_track, now=11.5)
+        self.assertEqual(st, TableState.UNKNOWN)
+        status = session.get_status(now=11.5)
+        self.assertEqual(status["primary_state"], "UNKNOWN")
+        self.assertIsNotNone(status["uncertainty_reason"])
+        self.assertFalse(status["is_occupied"])
+
+        # Explicit uncertain/occluded signal also sets UNKNOWN
+        session.reset()
+        st_occ = session.update([], now=20.0, is_uncertain=True, uncertainty_reason="Camera blocked")
+        self.assertEqual(st_occ, TableState.UNKNOWN)
+        self.assertEqual(session.get_status(now=20.0)["uncertainty_reason"], "Camera blocked")
+        print(" [PASS] Test 10: UNKNOWN state uncertainty handling verified")
+
 
 if __name__ == "__main__":
     print("\nRunning DineSight AI - Phase 3B Table State Engine Test Suite...\n" + "=" * 55)

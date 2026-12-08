@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import { useSystem } from '../context/SystemContext';
 import { tableService } from '../services/tableService';
 import { usePolling } from '../hooks/usePolling';
 import { SvgFloorPlan } from '../components/floorplan/SvgFloorPlan';
@@ -9,11 +10,10 @@ import { Users, Info, RefreshCw } from 'lucide-react';
 
 export function FloorPlan() {
   const [selectedTableId, setSelectedTableId] = useState(null);
+  const { activeSessionId, roiLayout } = useSystem();
 
-  const { data: tableStatesResp, error, refetch } = usePolling(
-    tableService.getTableStates,
-    3000
-  );
+  const fetchTables = useCallback(() => tableService.getTableStates(activeSessionId), [activeSessionId]);
+  const { data: tableStatesResp, error, refetch } = usePolling(fetchTables, 3000);
 
   // Convert array of TableLiveState to a map: { table_1: TableLiveState, ... }
   const tableMap = {};
@@ -33,7 +33,7 @@ export function FloorPlan() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Live Floor Plan</h1>
           <p className="text-xs text-slate-400 mt-1">
-            Spatial dining room layout calibrated from CCTV perspective polygons (config/rois.json)
+            Spatial dining room layout calibrated from CCTV perspective polygons ({roiLayout?.roi_config_path || 'config/rois_1796713816471.json'})
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export function FloorPlan() {
 
         {/* Quick Inspection Card Sidebar */}
         <div className="space-y-4">
-          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4">
+          <div className="ds-card p-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
               <Info className="h-4 w-4 text-blue-400" />
               Table Directory

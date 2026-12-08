@@ -4,16 +4,62 @@ DineSight AI - API Dependency Injection (Module 4: API)
 Provides dependency factories for database sessions, repositories, and live state service.
 """
 
-from typing import Generator
-from fastapi import Depends
+from typing import Callable, Generator, Optional
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from backend.app.db.connection import get_db
 from backend.app.repositories.analytics_repository import AnalyticsRepository
 from backend.app.repositories.event_repository import EventRepository
 from backend.app.repositories.queue_repository import QueueRepository
+from backend.app.repositories.session_repository import SessionRepository
 from backend.app.repositories.table_repository import TableRepository
+from backend.app.services.auth_service import decode_access_token
 from backend.app.services.live_state_service import LiveStateService
+
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
+) -> dict:
+    """Validate Bearer JWT token and return authenticated user claims."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials were not provided.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    claims = decode_access_token(credentials.credentials)
+    if not claims:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return {
+        "username": claims.get("sub"),
+        "role": claims.get("role", "manager"),
+        "full_name": claims.get("full_name", claims.get("sub")),
+    }
+
+
+def require_role(*allowed_roles: str) -> Callable:
+    """Dependency factory enforcing role-based access control (e.g. 'owner', 'manager')."""
+    normalized = {r.lower() for r in allowed_roles}
+
+    def _role_checker(current_user: dict = Depends(get_current_user)) -> dict:
+        user_role = str(current_user.get("role", "")).lower()
+        if user_role not in normalized:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Role '{user_role}' lacks permission for this action. Required: {sorted(normalized)}",
+            )
+        return current_user
+
+    return _role_checker
 
 
 def get_live_service() -> LiveStateService:
@@ -39,3 +85,8 @@ def get_queue_repo(db: Session = Depends(get_db)) -> QueueRepository:
 def get_analytics_repo(db: Session = Depends(get_db)) -> AnalyticsRepository:
     """Provide AnalyticsRepository dependency."""
     return AnalyticsRepository(db)
+
+
+def get_session_repo(db: Session = Depends(get_db)) -> SessionRepository:
+    """Provide SessionRepository dependency."""
+    return SessionRepository(db)

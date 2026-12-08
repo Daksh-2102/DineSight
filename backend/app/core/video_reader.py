@@ -36,6 +36,8 @@ class VideoReader:
         target_size: Optional[Tuple[int, int]] = (1280, 720),
         frame_skip: int = 1,
         loop: bool = True,
+        max_reconnect_attempts: int = 5,
+        reconnect_backoff_sec: float = 0.5,
     ):
         """
         Initialize the VideoReader.
@@ -49,21 +51,29 @@ class VideoReader:
                         2 = every 2nd frame, etc.).
             loop: If True, restart video from beginning when EOF is reached.
                   Ignored for live webcams / live streams.
+            max_reconnect_attempts: Max consecutive reconnection retries for live/RTSP streams.
+            reconnect_backoff_sec: Base backoff delay (seconds) between reconnection attempts.
         """
         self.source = source
         self.target_size = target_size
         self.frame_skip = max(1, int(frame_skip))
         self.loop = loop
+        self.max_reconnect_attempts = max(0, int(max_reconnect_attempts))
+        self.reconnect_backoff_sec = max(0.0, float(reconnect_backoff_sec))
 
         # Determine source type
         self.is_live = False
+        self.is_rtsp = False
         if isinstance(source, int):
             self.is_live = True
         elif isinstance(source, str):
             if source.isdigit():
                 self.source = int(source)
                 self.is_live = True
-            elif source.lower().startswith(("rtsp://", "http://", "https://")):
+            elif source.lower().startswith("rtsp://"):
+                self.is_live = True
+                self.is_rtsp = True
+            elif source.lower().startswith(("http://", "https://")):
                 self.is_live = True
 
         # Validation for local files
@@ -84,9 +94,13 @@ class VideoReader:
         self.total_frames: int = 0
         self.duration_seconds: float = 0.0
 
-        # Runtime counters
+        # Runtime counters & live stream resilience telemetry
         self.raw_frame_count: int = 0
         self.processed_frame_count: int = 0
+        self.dropped_frames: int = 0
+        self.reconnect_count: int = 0
+        self.consecutive_failures: int = 0
+        self.last_reconnect_error: Optional[str] = None
 
         # FPS calculation state (Exponential Moving Average)
         self._last_frame_time: float = 0.0
@@ -101,13 +115,28 @@ class VideoReader:
         if self.cap is not None:
             self.cap.release()
 
-        self.cap = cv2.VideoCapture(self.source)
+        # Configure low-latency TCP transport & timeout for RTSP network cameras
+        if self.is_rtsp:
+            os.environ.setdefault(
+                "OPENCV_FFMPEG_CAPTURE_OPTIONS",
+                "rtsp_transport;tcp|stimeout;5000000",
+            )
+            self.cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG)
+        else:
+            self.cap = cv2.VideoCapture(self.source)
 
         if not self.cap.isOpened():
             raise RuntimeError(
                 f"[VideoReader Error] Unable to open video source: '{self.source}'. "
                 f"Verify that the file is not corrupted or the camera is connected."
             )
+
+        # Minimize internal frame buffering on live streams to avoid stale frames
+        if self.is_live:
+            try:
+                self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            except Exception:
+                pass
 
         # Retrieve video properties
         self.original_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -122,7 +151,48 @@ class VideoReader:
 
         self.raw_frame_count = 0
         self.processed_frame_count = 0
+        self.consecutive_failures = 0
         self._last_frame_time = time.perf_counter()
+
+    def _attempt_reconnect(self) -> bool:
+        """
+        Attempt to recover a dropped live RTSP/webcam stream with exponential backoff.
+        Returns True if stream recovered and opened cleanly, False otherwise.
+        """
+        if not self.is_live or self.max_reconnect_attempts <= 0:
+            return False
+
+        for attempt in range(self.max_reconnect_attempts):
+            delay = min(5.0, self.reconnect_backoff_sec * (2 ** attempt))
+            if delay > 0:
+                time.sleep(delay)
+            try:
+                saved_raw = self.raw_frame_count
+                saved_proc = self.processed_frame_count
+                self._open_stream()
+                self.raw_frame_count = saved_raw
+                self.processed_frame_count = saved_proc
+                self.reconnect_count += 1
+                self.last_reconnect_error = None
+                return True
+            except Exception as exc:
+                self.last_reconnect_error = str(exc)
+
+        return False
+
+    def get_health_metrics(self) -> dict:
+        """Return live stream stability, frame drop, and reconnection telemetry."""
+        return {
+            "source": str(self.source),
+            "is_live": self.is_live,
+            "is_rtsp": self.is_rtsp,
+            "is_connected": bool(self.cap is not None and self.cap.isOpened()),
+            "dropped_frames": self.dropped_frames,
+            "reconnect_count": self.reconnect_count,
+            "consecutive_failures": self.consecutive_failures,
+            "current_fps": round(self.current_fps, 2),
+            "last_reconnect_error": self.last_reconnect_error,
+        }
 
     def get_metadata(self) -> dict:
         """Return a dictionary containing video stream metadata."""
@@ -190,17 +260,30 @@ class VideoReader:
             success, frame = self.cap.read()
             self.raw_frame_count += 1
 
-            if not success:
+            if not success or frame is None:
                 # End of video reached or frame read error
                 if not self.is_live and self.loop:
                     # Rewind to frame 0 and retry
                     self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                     self.raw_frame_count = 0
                     success, frame = self.cap.read()
-                    if not success:
+                    if not success or frame is None:
+                        self.dropped_frames += 1
+                        return False, None, self.raw_frame_count
+                elif self.is_live:
+                    self.dropped_frames += 1
+                    self.consecutive_failures += 1
+                    if self._attempt_reconnect():
+                        success, frame = self.cap.read()
+                        if not success or frame is None:
+                            self.dropped_frames += 1
+                            return False, None, self.raw_frame_count
+                    else:
                         return False, None, self.raw_frame_count
                 else:
                     return False, None, self.raw_frame_count
+
+            self.consecutive_failures = 0
 
             # Apply frame sampling: only yield if this frame matches the skip interval
             if (self.raw_frame_count - 1) % self.frame_skip == 0:

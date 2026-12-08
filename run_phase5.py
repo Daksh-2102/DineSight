@@ -6,7 +6,7 @@ Interactive launcher for the React Web Dashboard & Full-Stack Operations Console
 Components:
 - React 18 + Vite Web Application (frontend/)
 - Tailwind CSS Operational Theme & Recharts Data Visualizations
-- Interactive Normalized SVG Floor Plan (derived from config/rois.json)
+- Interactive Normalized SVG Floor Plan (derived from calibrated ROIs, e.g. config/rois_1796713816471.json)
 - Real-time communication with FastAPI REST backend (http://127.0.0.1:8000)
 
 Usage:
@@ -15,7 +15,7 @@ Usage:
     python run_phase5.py --build            # Run production frontend build
     python run_phase5.py --port 3000        # Custom frontend port
 """
-
+    
 import os
 import sys
 import time
@@ -84,7 +84,10 @@ def main():
     parser.add_argument(
         "--video",
         type=str,
-        default="data/sample_videos/restaurant_cctv_sample.mp4",
+        default=os.getenv(
+            "DEFAULT_VIDEO_SOURCE",
+            "1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+        ),
         help="Video source path or webcam index for the vision pipeline",
     )
     parser.add_argument(
@@ -140,7 +143,16 @@ def main():
             backend_cmd.extend(["--vision", "--source", str(args.video)])
             print(f"[Phase 5] Vision pipeline enabled on source: '{args.video}'.")
         backend_proc = subprocess.Popen(backend_cmd, cwd=project_root)
-        time.sleep(2.5)  # Allow backend to bind socket and initialize models
+        # Wait actively until FastAPI binds port (cold PyTorch import takes ~4s)
+        deadline = time.time() + 18.0
+        while time.time() < deadline:
+            if is_backend_running(args.api_host, args.api_port):
+                print(f"[Phase 5] FastAPI backend is ready on http://{args.api_host}:{args.api_port}.")
+                break
+            if backend_proc.poll() is not None:
+                print(f"[Phase 5] Warning: Backend process exited early with code {backend_proc.returncode}.")
+                break
+            time.sleep(0.4)
 
     if args.open:
         def open_browser():

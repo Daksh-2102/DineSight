@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-11-19T19:56:13Z",
+  "timestamp": "2026-12-08T09:19:55Z",
   "benchmark_config": {
-    "video": "data/sample_videos/restaurant_cctv_sample.mp4",
+    "video": "1796713816471.mp4",
     "model": "data/models/yolov8n.pt",
     "confidence_threshold": 0.2,
     "iou_threshold": 0.5,
@@ -9,427 +9,610 @@
     "device": "CPU"
   },
   "keyframe_accuracy": {
-    "evaluated_keyframes": 10,
+    "evaluated_keyframes": 9,
     "person_counting": {
-      "mean_absolute_error": 0.3,
-      "root_mean_squared_error": 0.55,
-      "counting_accuracy_pct": 96.8
+      "mean_absolute_error": 1.67,
+      "root_mean_squared_error": 1.97,
+      "counting_accuracy_pct": 79.6
+    },
+    "queue_counting": {
+      "mean_absolute_error": 0.0
+    },
+    "coco_class_detections": {
+      "person": 65,
+      "tableware": 0,
+      "chair": 36,
+      "dining_table": 4
     },
     "table_occupancy_classification": {
-      "overall_accuracy_pct": 90.0,
-      "correct_evaluations": 45,
-      "total_evaluations": 50,
+      "overall_accuracy_pct": 92.6,
+      "strict_state_accuracy_pct": 66.7,
+      "correct_evaluations": 50,
+      "strict_correct_evaluations": 36,
+      "total_evaluations": 54,
       "per_table_accuracy_pct": {
-        "table_1": 90.0,
-        "table_2": 90.0,
-        "table_3": 80.0,
-        "table_4": 100.0,
-        "table_5": 90.0
+        "T1": 100.0,
+        "T2": 55.6,
+        "T3": 100.0,
+        "T4": 100.0,
+        "T5": 100.0,
+        "T6": 100.0
+      },
+      "per_state_accuracy_pct": {
+        "VACANT": 97.1,
+        "OCCUPIED": 15.0
+      },
+      "confusion_matrix": {
+        "VACANT": {
+          "VACANT": 33,
+          "OCCUPIED": 0,
+          "WAITING_FOR_FOOD": 1,
+          "DINING": 0,
+          "UNKNOWN": 0
+        },
+        "OCCUPIED": {
+          "VACANT": 3,
+          "OCCUPIED": 3,
+          "WAITING_FOR_FOOD": 14,
+          "DINING": 0,
+          "UNKNOWN": 0
+        },
+        "WAITING_FOR_FOOD": {
+          "VACANT": 0,
+          "OCCUPIED": 0,
+          "WAITING_FOR_FOOD": 0,
+          "DINING": 0,
+          "UNKNOWN": 0
+        },
+        "DINING": {
+          "VACANT": 0,
+          "OCCUPIED": 0,
+          "WAITING_FOR_FOOD": 0,
+          "DINING": 0,
+          "UNKNOWN": 0
+        },
+        "UNKNOWN": {
+          "VACANT": 0,
+          "OCCUPIED": 0,
+          "WAITING_FOR_FOOD": 0,
+          "DINING": 0,
+          "UNKNOWN": 0
+        }
       }
     },
     "keyframe_details": [
       {
         "frame_index": 0,
         "time_sec": 0.0,
-        "persons_actual": 5,
-        "persons_predicted": 5,
-        "person_error": 0,
-        "tables": {
-          "table_1": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_2": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 50,
-        "time_sec": 2.0,
-        "persons_actual": 5,
-        "persons_predicted": 5,
-        "person_error": 0,
-        "tables": {
-          "table_1": {
-            "pred": "OCCUPIED",
-            "expected": "VACANT",
-            "match": false
-          },
-          "table_2": {
-            "pred": "OCCUPIED",
-            "expected": "VACANT",
-            "match": false
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 100,
-        "time_sec": 4.0,
         "persons_actual": 9,
-        "persons_predicted": 9,
-        "person_error": 0,
+        "persons_predicted": 7,
+        "person_error": 2,
+        "queue_actual": 0,
+        "queue_predicted": 0,
         "tables": {
-          "table_1": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T5": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          }
+        }
+      },
+      {
+        "frame_index": 18,
+        "time_sec": 3.0,
+        "persons_actual": 9,
+        "persons_predicted": 7,
+        "person_error": 2,
+        "queue_actual": 0,
+        "queue_predicted": 0,
+        "tables": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "OCCUPIED",
+            "match": false,
+            "strict_match": false
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
             "pred": "OCCUPIED",
             "expected": "OCCUPIED",
-            "match": true
+            "match": true,
+            "strict_match": true
           },
-          "table_2": {
+          "T5": {
             "pred": "OCCUPIED",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 200,
-        "time_sec": 8.0,
-        "persons_actual": 7,
-        "persons_predicted": 7,
-        "person_error": 0,
-        "tables": {
-          "table_1": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
-          },
-          "table_2": {
-            "pred": "DINING",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 300,
-        "time_sec": 12.0,
-        "persons_actual": 7,
-        "persons_predicted": 7,
-        "person_error": 0,
-        "tables": {
-          "table_1": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
-          },
-          "table_2": {
-            "pred": "DINING",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 500,
-        "time_sec": 20.0,
-        "persons_actual": 10,
-        "persons_predicted": 11,
-        "person_error": 1,
-        "tables": {
-          "table_1": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
-          },
-          "table_2": {
-            "pred": "DINING",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
             "expected": "OCCUPIED",
-            "match": false
+            "match": true,
+            "strict_match": true
           },
-          "table_4": {
+          "T6": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "OCCUPIED",
-            "match": false
+            "match": true,
+            "strict_match": true
           }
         }
       },
       {
-        "frame_index": 750,
-        "time_sec": 30.0,
-        "persons_actual": 10,
-        "persons_predicted": 11,
-        "person_error": 1,
-        "tables": {
-          "table_1": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
-          },
-          "table_2": {
-            "pred": "DINING",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
-            "pred": "VACANT",
-            "expected": "OCCUPIED",
-            "match": false
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "OCCUPIED",
-            "match": true
-          }
-        }
-      },
-      {
-        "frame_index": 1000,
-        "time_sec": 40.0,
-        "persons_actual": 6,
+        "frame_index": 2448,
+        "time_sec": 408.0,
+        "persons_actual": 9,
         "persons_predicted": 6,
-        "person_error": 0,
+        "person_error": 3,
+        "queue_actual": 0,
+        "queue_predicted": 0,
         "tables": {
-          "table_1": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
-          },
-          "table_2": {
-            "pred": "WAITING_FOR_FOOD",
-            "expected": "DINING",
-            "match": true
-          },
-          "table_3": {
+          "T1": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
+            "match": true,
+            "strict_match": true
           },
-          "table_4": {
+          "T2": {
+            "pred": "VACANT",
+            "expected": "OCCUPIED",
+            "match": false,
+            "strict_match": false
+          },
+          "T3": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
+            "match": true,
+            "strict_match": true
           },
-          "table_5": {
+          "T4": {
             "pred": "WAITING_FOR_FOOD",
             "expected": "OCCUPIED",
-            "match": true
+            "match": true,
+            "strict_match": false
+          },
+          "T5": {
+            "pred": "OCCUPIED",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": true
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
           }
         }
       },
       {
-        "frame_index": 1250,
-        "time_sec": 50.0,
-        "persons_actual": 8,
-        "persons_predicted": 9,
+        "frame_index": 2821,
+        "time_sec": 470.17,
+        "persons_actual": 11,
+        "persons_predicted": 12,
         "person_error": 1,
+        "queue_actual": 0,
+        "queue_predicted": 0,
         "tables": {
-          "table_1": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "OCCUPIED",
+            "match": false,
+            "strict_match": false
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
             "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
           },
-          "table_2": {
+          "T5": {
             "pred": "WAITING_FOR_FOOD",
-            "expected": "DINING",
-            "match": true
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
           },
-          "table_3": {
+          "T6": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
-          },
-          "table_5": {
-            "pred": "VACANT",
-            "expected": "VACANT",
-            "match": true
+            "match": true,
+            "strict_match": true
           }
         }
       },
       {
-        "frame_index": 1450,
-        "time_sec": 58.0,
-        "persons_actual": 5,
-        "persons_predicted": 5,
+        "frame_index": 3301,
+        "time_sec": 550.17,
+        "persons_actual": 11,
+        "persons_predicted": 11,
         "person_error": 0,
+        "queue_actual": 0,
+        "queue_predicted": 0,
         "tables": {
-          "table_1": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
             "pred": "WAITING_FOR_FOOD",
-            "expected": "WAITING_FOR_FOOD",
-            "match": true
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
           },
-          "table_2": {
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
             "pred": "WAITING_FOR_FOOD",
-            "expected": "DINING",
-            "match": true
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
           },
-          "table_3": {
+          "T5": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T6": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
-          },
-          "table_4": {
+            "match": true,
+            "strict_match": true
+          }
+        }
+      },
+      {
+        "frame_index": 4896,
+        "time_sec": 816.0,
+        "persons_actual": 8,
+        "persons_predicted": 6,
+        "person_error": 2,
+        "queue_actual": 0,
+        "queue_predicted": 0,
+        "tables": {
+          "T1": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
+            "match": true,
+            "strict_match": true
           },
-          "table_5": {
+          "T2": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "VACANT",
+            "match": false,
+            "strict_match": false
+          },
+          "T3": {
             "pred": "VACANT",
             "expected": "VACANT",
-            "match": true
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T5": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          }
+        }
+      },
+      {
+        "frame_index": 6000,
+        "time_sec": 1000.0,
+        "persons_actual": 7,
+        "persons_predicted": 5,
+        "person_error": 2,
+        "queue_actual": 0,
+        "queue_predicted": 0,
+        "tables": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T5": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          }
+        }
+      },
+      {
+        "frame_index": 7344,
+        "time_sec": 1224.0,
+        "persons_actual": 7,
+        "persons_predicted": 7,
+        "person_error": 0,
+        "queue_actual": 0,
+        "queue_predicted": 0,
+        "tables": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T5": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          }
+        }
+      },
+      {
+        "frame_index": 9791,
+        "time_sec": 1631.83,
+        "persons_actual": 7,
+        "persons_predicted": 4,
+        "person_error": 3,
+        "queue_actual": 0,
+        "queue_predicted": 0,
+        "tables": {
+          "T1": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T2": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T3": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
+          },
+          "T4": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T5": {
+            "pred": "WAITING_FOR_FOOD",
+            "expected": "OCCUPIED",
+            "match": true,
+            "strict_match": false
+          },
+          "T6": {
+            "pred": "VACANT",
+            "expected": "VACANT",
+            "match": true,
+            "strict_match": true
           }
         }
       }
     ]
   },
   "continuous_stream_profiling": {
-    "processed_frames": 739,
-    "total_video_frames": 1477,
-    "sample_step": 2,
+    "processed_frames": 300,
+    "total_video_frames": 9793,
+    "sample_step": 1,
     "hardware_device": "CPU",
+    "resource_profiling": {
+      "avg_cpu_percent": 763.5,
+      "peak_cpu_percent": 818.9,
+      "avg_ram_mb": 569.6,
+      "peak_ram_mb": 571.4,
+      "mean_spatial_fsm_ms": 0.55
+    },
     "timing_and_throughput": {
-      "overall_pipeline_fps": 21.4,
-      "mean_inference_time_ms": 41.0,
-      "median_inference_time_ms": 39.0,
-      "p95_inference_time_ms": 51.3,
-      "min_inference_time_ms": 34.3,
-      "max_inference_time_ms": 229.5
+      "overall_pipeline_fps": 17.7,
+      "mean_inference_time_ms": 44.6,
+      "median_inference_time_ms": 42.1,
+      "p95_inference_time_ms": 63.5,
+      "min_inference_time_ms": 33.7,
+      "max_inference_time_ms": 112.1
     },
     "multi_object_tracking": {
-      "total_unique_tracks": 69,
-      "avg_persons_per_frame": 6.27,
-      "max_persons_in_single_frame": 11,
-      "avg_tableware_per_frame": 0.25,
-      "avg_track_duration_sec": 3.76,
-      "max_track_duration_sec": 34.32
+      "total_unique_tracks": 37,
+      "avg_persons_per_frame": 5.64,
+      "max_persons_in_single_frame": 9,
+      "avg_tableware_per_frame": 0.0,
+      "avg_track_duration_sec": 4.23,
+      "max_track_duration_sec": 16.14
     },
     "operations_and_flow": {
       "final_queue_length": 0,
-      "total_completed_queue_sessions": 1,
-      "avg_queue_wait_sec": 16.5,
+      "total_completed_queue_sessions": 0,
+      "avg_queue_wait_sec": 0.0,
       "total_entries": 0,
       "total_exits": 0,
       "net_in_building": 0
     },
     "final_table_occupancies": {
-      "table_1": {
-        "state": "WAITING_FOR_FOOD",
-        "occupants": 2,
-        "tableware": false,
-        "occupied_duration_sec": 57.0
-      },
-      "table_2": {
-        "state": "WAITING_FOR_FOOD",
-        "occupants": 2,
-        "tableware": false,
-        "occupied_duration_sec": 57.0
-      },
-      "table_3": {
+      "T1": {
         "state": "VACANT",
         "occupants": 0,
         "tableware": false,
         "occupied_duration_sec": 0.0
       },
-      "table_4": {
+      "T2": {
+        "state": "WAITING_FOR_FOOD",
+        "occupants": 2,
+        "tableware": false,
+        "occupied_duration_sec": 47.7
+      },
+      "T3": {
         "state": "VACANT",
         "occupants": 0,
         "tableware": false,
         "occupied_duration_sec": 0.0
       },
-      "table_5": {
+      "T4": {
+        "state": "WAITING_FOR_FOOD",
+        "occupants": 2,
+        "tableware": false,
+        "occupied_duration_sec": 47.7
+      },
+      "T5": {
+        "state": "WAITING_FOR_FOOD",
+        "occupants": 1,
+        "tableware": false,
+        "occupied_duration_sec": 47.7
+      },
+      "T6": {
         "state": "VACANT",
         "occupants": 0,
         "tableware": false,
         "occupied_duration_sec": 0.0
       }
     }
-  }
+  },
+  "optimization_profiles": [
+    {
+      "profile": "Baseline PyTorch (.pt, 640px)",
+      "runtime": "CPU | imgsz=640",
+      "sample_step": 1,
+      "mean_inference_time_ms": 44.6,
+      "overall_pipeline_fps": 17.7,
+      "effective_stream_fps": 17.7
+    },
+    {
+      "profile": "Resized Input (.pt, 480px)",
+      "runtime": "CPU | imgsz=480",
+      "sample_step": 1,
+      "mean_inference_time_ms": 33.4,
+      "overall_pipeline_fps": 22.2,
+      "effective_stream_fps": 22.2
+    },
+    {
+      "profile": "Frame Sampling (.pt, 640px, skip=2)",
+      "runtime": "CPU | imgsz=640",
+      "sample_step": 2,
+      "mean_inference_time_ms": 42.1,
+      "overall_pipeline_fps": 16.1,
+      "effective_stream_fps": 32.2
+    },
+    {
+      "profile": "TorchScript JIT (.torchscript, 640px)",
+      "runtime": "CPU | imgsz=640",
+      "sample_step": 1,
+      "mean_inference_time_ms": 67.7,
+      "overall_pipeline_fps": 13.0,
+      "effective_stream_fps": 13.0
+    }
+  ]
 }

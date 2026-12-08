@@ -37,6 +37,7 @@ class TableState(str, Enum):
     OCCUPIED = "OCCUPIED"
     WAITING_FOR_FOOD = "WAITING_FOR_FOOD"
     DINING = "DINING"
+    UNKNOWN = "UNKNOWN"
 
 
 class TableSession:
@@ -51,12 +52,14 @@ class TableSession:
         release_time_sec: float = 3.0,
         waiting_threshold_sec: float = 5.0,
         activity_smoothing_sec: float = 2.0,
+        min_confirm_conf: float = 0.25,
     ):
         self.table_id = str(table_id)
         self.dwell_time_sec = float(dwell_time_sec)
         self.release_time_sec = float(release_time_sec)
         self.waiting_threshold_sec = float(waiting_threshold_sec)
         self.activity_smoothing_sec = float(activity_smoothing_sec)
+        self.min_confirm_conf = float(min_confirm_conf)
 
         # Ground-truth primary state
         self.primary_state: PrimaryState = PrimaryState.VACANT
@@ -65,6 +68,7 @@ class TableSession:
         # Consolidated display state (for backward compatibility)
         self.current_state: TableState = TableState.VACANT
         self.last_state_change_time: float = time.time()
+        self.uncertainty_reason: Optional[str] = None
 
         # Dwell & Release temporal candidate tracking
         self.candidate_state: Optional[PrimaryState] = None
@@ -96,12 +100,15 @@ class TableSession:
         self.tableware_present = False
         self.tableware_candidate_val = False
         self.tableware_candidate_time = 0.0
+        self.uncertainty_reason = None
 
     def update(
         self,
         occupant_tracks: List[Dict],
         tableware_detections: Optional[List[Dict]] = None,
         now: Optional[float] = None,
+        is_uncertain: bool = False,
+        uncertainty_reason: Optional[str] = None,
     ) -> TableState:
         """
         Process the current frame's observations and advance the state machine.
@@ -109,11 +116,21 @@ class TableSession:
         if now is None:
             now = time.time()
 
-        # 1. Update current frame occupant IDs
+        if is_uncertain:
+            self.primary_state = PrimaryState.UNKNOWN
+            self.activity_state = ActivityState.UNKNOWN
+            self.uncertainty_reason = uncertainty_reason or "Visual evidence insufficient or occluded"
+            if self.current_state != TableState.UNKNOWN:
+                self._transition_to(TableState.UNKNOWN, now)
+            return self.current_state
+
+        # 1. Update current frame occupant IDs and detection confidence
         self.current_frame_occupant_ids = {
             trk["track_id"] for trk in occupant_tracks if "track_id" in trk
         }
         has_people_now = len(self.current_frame_occupant_ids) > 0
+        max_conf = max((float(trk.get("confidence", 1.0)) for trk in occupant_tracks), default=0.0)
+        has_confident_people = has_people_now and max_conf >= self.min_confirm_conf
 
         # Check tableware evidence
         has_tableware_now = bool(tableware_detections and len(tableware_detections) > 0)
@@ -126,15 +143,16 @@ class TableSession:
             self.tableware_present = self.tableware_candidate_val
 
         # 3. Finite State Machine Transitions
-        if self.primary_state == PrimaryState.VACANT:
-            if has_people_now:
-                # Patrons detected inside table ROI - must satisfy dwell time
+        if self.primary_state in (PrimaryState.VACANT, PrimaryState.UNKNOWN):
+            if has_confident_people:
+                # Patrons detected inside table ROI with sufficient confidence - must satisfy dwell time
                 if self.candidate_state != PrimaryState.OCCUPIED:
                     self.candidate_state = PrimaryState.OCCUPIED
                     self.candidate_start_time = now
                 elif (now - self.candidate_start_time) >= self.dwell_time_sec:
                     # Dwell threshold satisfied! Confirm occupancy
                     self.primary_state = PrimaryState.OCCUPIED
+                    self.uncertainty_reason = None
                     self.occupancy_start_time = now
                     self.last_seen_occupant_time = now
                     self.confirmed_occupant_ids = set(self.current_frame_occupant_ids)
@@ -150,12 +168,29 @@ class TableSession:
                     else:
                         self.activity_state = ActivityState.UNKNOWN
                         self._transition_to(TableState.OCCUPIED, now)
+            elif has_people_now:
+                # Only low-confidence ambiguous detections present: mark UNKNOWN after dwell
+                if self.candidate_state != PrimaryState.UNKNOWN:
+                    self.candidate_state = PrimaryState.UNKNOWN
+                    self.candidate_start_time = now
+                elif (now - self.candidate_start_time) >= self.dwell_time_sec:
+                    self.primary_state = PrimaryState.UNKNOWN
+                    self.activity_state = ActivityState.UNKNOWN
+                    self.uncertainty_reason = f"Low detection confidence ({max_conf:.2f} < {self.min_confirm_conf:.2f})"
+                    if self.current_state != TableState.UNKNOWN:
+                        self._transition_to(TableState.UNKNOWN, now)
             else:
                 self.candidate_state = None
+                if self.primary_state == PrimaryState.UNKNOWN:
+                    self.primary_state = PrimaryState.VACANT
+                    self.activity_state = ActivityState.NONE
+                    self.uncertainty_reason = None
+                    self._transition_to(TableState.VACANT, now)
 
         else:
             # Table is currently OCCUPIED
             if has_people_now:
+                self.uncertainty_reason = None
                 self.last_seen_occupant_time = now
                 self.confirmed_occupant_ids.update(self.current_frame_occupant_ids)
                 self.candidate_state = None  # Clear any pending release
@@ -166,7 +201,7 @@ class TableSession:
                     if self.current_state != TableState.DINING:
                         self._transition_to(TableState.DINING, now)
                 elif self.occupancy_start_time and (now - self.occupancy_start_time) >= self.waiting_threshold_sec:
-                    # Seated for sustained duration without tableware
+                    # Seated for sustained duration without tableware (heuristic estimate)
                     self.activity_state = ActivityState.ESTIMATED_WAITING
                     if self.current_state != TableState.WAITING_FOR_FOOD:
                         self._transition_to(TableState.WAITING_FOR_FOOD, now)
@@ -185,6 +220,7 @@ class TableSession:
                     # Release grace period expired! Confirm table is VACANT
                     self.primary_state = PrimaryState.VACANT
                     self.activity_state = ActivityState.NONE
+                    self.uncertainty_reason = None
                     self._transition_to(TableState.VACANT, now)
                     self.occupancy_start_time = None
                     self.confirmed_occupant_ids.clear()
@@ -213,6 +249,11 @@ class TableSession:
             "state": self.current_state.value,
             "primary_state": self.primary_state.value,
             "activity_state": self.activity_state.value,
+            "is_estimated": self.activity_state in (
+                ActivityState.ESTIMATED_WAITING,
+                ActivityState.ESTIMATED_DINING,
+            ),
+            "uncertainty_reason": self.uncertainty_reason,
             "occupant_count": len(self.current_frame_occupant_ids) if self.primary_state == PrimaryState.OCCUPIED else 0,
             "occupant_ids": sorted(list(self.confirmed_occupant_ids if self.primary_state == PrimaryState.OCCUPIED else [])),
             "occupied_duration_sec": occupied_duration,

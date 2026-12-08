@@ -1,0 +1,87 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated Perspective ROI Configuration for 1796713816471.mp4 (1920x1088, 6.0 FPS)",
+  "video_source": "1796713816471.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "queue_unavailable_reason": "No dedicated waiting queue lane is visible in this dining-room camera perspective.",
+  "entrance_supported": false,
+  "entrance_unavailable_reason": "Main street entrance is out of frame; only an interior back kitchen/staff door is visible.",
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Left Back 2-Seater)",
+      "polygon": [
+        [0.11, 0.20],
+        [0.21, 0.20],
+        [0.21, 0.34],
+        [0.11, 0.34]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Left Middle 2-Seater)",
+      "polygon": [
+        [0.09, 0.37],
+        [0.23, 0.37],
+        [0.23, 0.69],
+        [0.09, 0.69]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Left Foreground Corner)",
+      "polygon": [
+        [0.10, 0.75],
+        [0.27, 0.75],
+        [0.27, 0.99],
+        [0.10, 0.99]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Right Back 4-Seater)",
+      "polygon": [
+        [0.35, 0.13],
+        [0.54, 0.13],
+        [0.54, 0.39],
+        [0.35, 0.39]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T5",
+      "name": "T5 (Right Center 4-Seater)",
+      "polygon": [
+        [0.46, 0.40],
+        [0.57, 0.40],
+        [0.57, 0.26],
+        [0.73, 0.26],
+        [0.83, 0.50],
+        [0.81, 0.77],
+        [0.68, 0.86],
+        [0.53, 0.86],
+        [0.46, 0.68]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T6",
+      "name": "T6 (Right Foreground Corner)",
+      "polygon": [
+        [0.70, 0.87],
+        [0.82, 0.72],
+        [0.99, 0.72],
+        [0.99, 0.99],
+        [0.70, 0.99]
+      ],
+      "max_capacity": 2
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

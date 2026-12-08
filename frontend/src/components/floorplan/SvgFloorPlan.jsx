@@ -1,77 +1,78 @@
 import React, { useState } from 'react';
-import { StatusBadge } from '../common/StatusBadge';
-import { Users, Utensils, Clock } from 'lucide-react';
+import { useSystem } from '../../context/SystemContext';
 
-// Exact normalized ROI geometries from config/rois.json (0.0 to 1.0)
-const ROI_LAYOUT = {
+// Default calibrated normalized ROIs matching config/rois_1796713816471.json (fallback while loading)
+const FALLBACK_ROI_LAYOUT = {
   tables: [
     {
-      id: 'table_1',
-      name: 'Table 1 (Foreground)',
-      polygon: [[0.35, 0.66], [0.64, 0.66], [0.64, 0.98], [0.35, 0.98]],
-      capacity: 4,
+      id: 'T1',
+      name: 'T1 (Left Back 2-Seater)',
+      polygon: [[0.11, 0.20], [0.21, 0.20], [0.21, 0.34], [0.11, 0.34]],
+      max_capacity: 2,
     },
     {
-      id: 'table_2',
-      name: 'Table 2 (Center)',
-      polygon: [[0.30, 0.42], [0.62, 0.42], [0.62, 0.66], [0.30, 0.66]],
-      capacity: 2,
+      id: 'T2',
+      name: 'T2 (Left Middle 2-Seater)',
+      polygon: [[0.09, 0.37], [0.23, 0.37], [0.23, 0.69], [0.09, 0.69]],
+      max_capacity: 2,
     },
     {
-      id: 'table_3',
-      name: 'Table 3 (Left Booth FG)',
-      polygon: [[0.05, 0.40], [0.34, 0.40], [0.34, 0.96], [0.05, 0.96]],
-      capacity: 2,
+      id: 'T3',
+      name: 'T3 (Left Foreground Corner)',
+      polygon: [[0.10, 0.75], [0.27, 0.75], [0.27, 0.99], [0.10, 0.99]],
+      max_capacity: 2,
     },
     {
-      id: 'table_4',
-      name: 'Table 4 (Left Booth BG)',
-      polygon: [[0.12, 0.30], [0.34, 0.30], [0.34, 0.42], [0.12, 0.42]],
-      capacity: 2,
+      id: 'T4',
+      name: 'T4 (Right Back 4-Seater)',
+      polygon: [[0.35, 0.13], [0.54, 0.13], [0.54, 0.39], [0.35, 0.39]],
+      max_capacity: 4,
     },
     {
-      id: 'table_5',
-      name: 'Table 5 (Back Center)',
-      polygon: [[0.48, 0.28], [0.68, 0.28], [0.68, 0.42], [0.48, 0.42]],
-      capacity: 2,
+      id: 'T5',
+      name: 'T5 (Right Center 4-Seater)',
+      polygon: [[0.46, 0.40], [0.57, 0.40], [0.57, 0.26], [0.73, 0.26], [0.83, 0.50], [0.81, 0.77], [0.68, 0.86], [0.53, 0.86], [0.46, 0.68]],
+      max_capacity: 4,
+    },
+    {
+      id: 'T6',
+      name: 'T6 (Right Foreground Corner)',
+      polygon: [[0.70, 0.87], [0.82, 0.72], [0.99, 0.72], [0.99, 0.99], [0.70, 0.99]],
+      max_capacity: 2,
     },
   ],
-  zones: [
-    {
-      id: 'counter_zone',
-      name: 'Service Counter',
-      polygon: [[0.68, 0.30], [0.88, 0.30], [0.88, 0.62], [0.68, 0.62]],
-      color: 'stroke-purple-500/40 fill-purple-500/10',
-      labelColor: 'text-purple-400',
-    },
-    {
-      id: 'queue_zone',
-      name: 'Service Queue Zone',
-      polygon: [[0.65, 0.38], [0.98, 0.38], [0.98, 0.98], [0.65, 0.98]],
-      color: 'stroke-blue-500/40 fill-blue-500/10',
-      labelColor: 'text-blue-400',
-    },
-    {
-      id: 'entrance_zone',
-      name: 'Entrance Zone',
-      polygon: [[0.02, 0.05], [0.35, 0.05], [0.35, 0.32], [0.02, 0.32]],
-      color: 'stroke-amber-500/40 fill-amber-500/10',
-      labelColor: 'text-amber-400',
-    },
-  ],
-  tripwire: [[0.02, 0.32], [0.35, 0.32]],
+  queue_supported: false,
+  entrance_supported: false,
+  queue_polygon: null,
+  counter_polygon: null,
+  entrance_polygon: null,
 };
 
-export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable }) {
-  const [hoveredTable, setHoveredTable] = useState(null);
+function formatDurationShort(sec) {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}m ${rem}s`;
+}
 
-  // Helper to convert normalized [[x, y], ...] to SVG polygon points string
+export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable, roiLayout: propRoiLayout = null }) {
+  const [hoveredTable, setHoveredTable] = useState(null);
+  const { roiLayout: ctxRoiLayout } = useSystem();
+  const layout = propRoiLayout || ctxRoiLayout || FALLBACK_ROI_LAYOUT;
+
+  const tables = layout?.tables || [];
+  const queuePoly = layout?.queue_supported ? layout?.queue_polygon : null;
+  const counterPoly = layout?.counter_polygon || null;
+  const entrancePoly = layout?.entrance_supported ? layout?.entrance_polygon : null;
+
   function pointsToString(polygon) {
+    if (!polygon || !polygon.length) return '';
     return polygon.map(([x, y]) => `${x * 1000},${y * 1000}`).join(' ');
   }
 
-  // Calculate polygon centroid for label placement
   function getCentroid(polygon) {
+    if (!polygon || !polygon.length) return { x: 500, y: 500 };
     const x = polygon.reduce((sum, p) => sum + p[0], 0) / polygon.length;
     const y = polygon.reduce((sum, p) => sum + p[1], 0) / polygon.length;
     return { x: x * 1000, y: y * 1000 };
@@ -80,105 +81,145 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable 
   function getTableStyle(state, isSelected, isHovered) {
     const norm = (state || 'VACANT').toUpperCase();
     let base = {
-      fill: 'rgba(16, 185, 129, 0.15)',
-      stroke: 'rgba(16, 185, 129, 0.6)',
-      text: 'text-emerald-400',
+      fill: 'rgba(16, 185, 129, 0.14)',
+      stroke: 'rgba(16, 185, 129, 0.70)',
+      textFill: '#34d399',
+      badgeLabel: 'VACANT',
     };
 
     if (norm === 'OCCUPIED') {
       base = {
         fill: 'rgba(244, 63, 94, 0.18)',
-        stroke: 'rgba(244, 63, 94, 0.7)',
-        text: 'text-rose-400',
+        stroke: 'rgba(244, 63, 94, 0.78)',
+        textFill: '#fb7185',
+        badgeLabel: 'OCCUPIED',
       };
     } else if (norm === 'WAITING_FOR_FOOD') {
       base = {
         fill: 'rgba(245, 158, 11, 0.18)',
-        stroke: 'rgba(245, 158, 11, 0.7)',
-        text: 'text-amber-400',
+        stroke: 'rgba(245, 158, 11, 0.78)',
+        textFill: '#fbbf24',
+        badgeLabel: 'EST. WAITING',
       };
     } else if (norm === 'DINING') {
       base = {
         fill: 'rgba(56, 189, 248, 0.18)',
-        stroke: 'rgba(56, 189, 248, 0.7)',
-        text: 'text-sky-400',
+        stroke: 'rgba(56, 189, 248, 0.78)',
+        textFill: '#38bdf8',
+        badgeLabel: 'EST. DINING',
+      };
+    } else if (norm === 'UNKNOWN') {
+      base = {
+        fill: 'rgba(100, 116, 139, 0.18)',
+        stroke: 'rgba(148, 163, 184, 0.72)',
+        textFill: '#94a3b8',
+        badgeLabel: 'UNKNOWN',
       };
     }
 
-    if (isSelected) {
-      base.stroke = '#3b82f6';
-      base.strokeWidth = 4;
-    } else if (isHovered) {
-      base.strokeWidth = 3;
-    } else {
-      base.strokeWidth = 2;
-    }
-
+    base.strokeWidth = isSelected ? 4 : isHovered ? 3 : 2;
+    if (isSelected) base.stroke = '#60a5fa';
     return base;
   }
 
   return (
-    <div className="relative w-full aspect-[4/3] max-h-[640px] bg-slate-950 rounded-2xl border border-slate-800 p-4 shadow-xl overflow-hidden select-none">
+    <div className="relative w-full aspect-[16/10] max-h-[640px] ds-card p-4 overflow-hidden select-none">
+      {/* Camera Calibration Header Pill */}
+      <div className="absolute top-6 left-6 right-6 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <span className="px-2.5 py-1 rounded-lg bg-[#0b1120]/85 border border-slate-800 text-[11px] font-mono text-slate-300 backdrop-blur-md">
+          Synced ROIs: {tables.length} Tables ({layout?.video_source || 'Calibrated Perspective'})
+        </span>
+        {(!layout?.queue_supported || !layout?.entrance_supported) && (
+          <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300 backdrop-blur-md">
+            Queue & Main Entrance Not Visible in Camera View
+          </span>
+        )}
+      </div>
+
       <svg
         viewBox="0 0 1000 1000"
-        className="w-full h-full"
+        className="w-full h-full rounded-xl bg-[#070b14]"
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* Floor Grid Guidelines */}
         <defs>
-          <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
-            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(51, 65, 85, 0.2)" strokeWidth="1" />
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(51, 65, 85, 0.22)" strokeWidth="1" />
           </pattern>
         </defs>
         <rect width="1000" height="1000" fill="url(#grid)" />
 
-        {/* Operational Zones (Counter, Queue, Entrance) */}
-        {ROI_LAYOUT.zones.map((zone) => {
-          const center = getCentroid(zone.polygon);
-          return (
-            <g key={zone.id}>
-              <polygon
-                points={pointsToString(zone.polygon)}
-                className={`${zone.color} stroke-dashed stroke-2`}
-                strokeDasharray="6 4"
-              />
-              <text
-                x={center.x}
-                y={center.y}
-                textAnchor="middle"
-                className={`text-[22px] font-medium fill-slate-400/80 pointer-events-none`}
-              >
-                {zone.name}
-              </text>
-            </g>
-          );
-        })}
+        {/* Optional Counter / Queue / Entrance Zones (only drawn when calibrated for this camera) */}
+        {counterPoly && (
+          <g>
+            <polygon
+              points={pointsToString(counterPoly)}
+              fill="rgba(168, 85, 247, 0.08)"
+              stroke="rgba(168, 85, 247, 0.45)"
+              strokeWidth="2"
+              strokeDasharray="8 5"
+            />
+            <text
+              x={getCentroid(counterPoly).x}
+              y={getCentroid(counterPoly).y}
+              textAnchor="middle"
+              fill="#c084fc"
+              className="text-[18px] font-semibold pointer-events-none"
+            >
+              Service Counter
+            </text>
+          </g>
+        )}
 
-        {/* Entrance Tripwire Line */}
-        <line
-          x1={ROI_LAYOUT.tripwire[0][0] * 1000}
-          y1={ROI_LAYOUT.tripwire[0][1] * 1000}
-          x2={ROI_LAYOUT.tripwire[1][0] * 1000}
-          y2={ROI_LAYOUT.tripwire[1][1] * 1000}
-          stroke="#eab308"
-          strokeWidth="4"
-          strokeDasharray="8 4"
-        />
-        <text
-          x={(ROI_LAYOUT.tripwire[0][0] + ROI_LAYOUT.tripwire[1][0]) * 500}
-          y={(ROI_LAYOUT.tripwire[0][1] * 1000) - 10}
-          textAnchor="middle"
-          className="text-[18px] font-mono fill-amber-400 font-semibold"
-        >
-          TRIPWIRE
-        </text>
+        {queuePoly && (
+          <g>
+            <polygon
+              points={pointsToString(queuePoly)}
+              fill="rgba(59, 130, 246, 0.08)"
+              stroke="rgba(59, 130, 246, 0.45)"
+              strokeWidth="2"
+              strokeDasharray="8 5"
+            />
+            <text
+              x={getCentroid(queuePoly).x}
+              y={getCentroid(queuePoly).y}
+              textAnchor="middle"
+              fill="#60a5fa"
+              className="text-[18px] font-semibold pointer-events-none"
+            >
+              Queue Zone
+            </text>
+          </g>
+        )}
 
-        {/* Configured Dining Tables */}
-        {ROI_LAYOUT.tables.map((table) => {
+        {entrancePoly && (
+          <g>
+            <polygon
+              points={pointsToString(entrancePoly)}
+              fill="rgba(234, 179, 8, 0.08)"
+              stroke="rgba(234, 179, 8, 0.45)"
+              strokeWidth="2"
+              strokeDasharray="8 5"
+            />
+            <text
+              x={getCentroid(entrancePoly).x}
+              y={getCentroid(entrancePoly).y}
+              textAnchor="middle"
+              fill="#facc15"
+              className="text-[18px] font-semibold pointer-events-none"
+            >
+              Entrance Zone
+            </text>
+          </g>
+        )}
+
+        {/* Configured Calibrated Dining Tables */}
+        {tables.map((table) => {
           const liveData = tableStates[table.id] || {};
           const currentState = liveData.current_state || 'VACANT';
           const occupantCount = liveData.occupant_count ?? 0;
           const tablewareDetected = liveData.tableware_detected ?? false;
+          const occDurationSec = liveData.occupancy_duration_sec ?? 0;
+          const capacity = table.max_capacity ?? table.capacity ?? 2;
           const isSelected = selectedTableId === table.id;
           const isHovered = hoveredTable === table.id;
           const style = getTableStyle(currentState, isSelected, isHovered);
@@ -197,62 +238,83 @@ export function SvgFloorPlan({ tableStates = {}, selectedTableId, onSelectTable 
                 fill={style.fill}
                 stroke={style.stroke}
                 strokeWidth={style.strokeWidth}
-                className="transition-colors"
+                strokeLinejoin="round"
               />
 
-              {/* Table Name */}
+              {/* Table ID */}
               <text
                 x={center.x}
-                y={center.y - 20}
+                y={center.y - 22}
                 textAnchor="middle"
-                className="text-[26px] font-bold fill-white pointer-events-none drop-shadow"
+                className="text-[22px] font-bold fill-white pointer-events-none"
               >
                 {table.id.toUpperCase().replace('_', ' ')}
               </text>
 
-              {/* State Pill */}
+              {/* State Label */}
               <text
                 x={center.x}
-                y={center.y + 15}
+                y={center.y + 8}
                 textAnchor="middle"
-                className={`text-[20px] font-bold font-mono pointer-events-none ${
-                  currentState === 'OCCUPIED' ? 'fill-rose-400' :
-                  currentState === 'WAITING_FOR_FOOD' ? 'fill-amber-400' :
-                  currentState === 'DINING' ? 'fill-sky-400' : 'fill-emerald-400'
-                }`}
+                fill={style.textFill}
+                className="text-[16px] font-bold font-mono pointer-events-none"
               >
-                {currentState}
+                {style.badgeLabel}
               </text>
 
-              {/* Occupancy Indicator */}
+              {/* Occupant Count & Cue Indicator */}
               <text
                 x={center.x}
-                y={center.y + 45}
+                y={center.y + 34}
                 textAnchor="middle"
-                className="text-[18px] font-mono fill-slate-300 pointer-events-none"
+                className="text-[14px] font-mono fill-slate-300 pointer-events-none"
               >
-                {occupantCount} / {table.capacity} Seated
-                {tablewareDetected ? ' • [🍽️]' : ''}
+                {occupantCount}/{capacity} Seated{tablewareDetected ? ' • Cues' : ''}
               </text>
+
+              {/* Live Occupancy Duration if Occupied */}
+              {currentState !== 'VACANT' && occDurationSec > 0 && (
+                <text
+                  x={center.x}
+                  y={center.y + 56}
+                  textAnchor="middle"
+                  className="text-[13px] font-mono fill-slate-400 pointer-events-none"
+                >
+                  {formatDurationShort(occDurationSec)}
+                </text>
+              )}
             </g>
           );
         })}
       </svg>
 
-      {/* Legend overlay */}
-      <div className="absolute bottom-4 left-4 flex flex-wrap items-center gap-3 bg-slate-900/85 backdrop-blur px-3 py-2 rounded-xl border border-slate-800 text-xs">
+      {/* Crisp Color Legend Overlay */}
+      <div className="mt-3 flex flex-wrap items-center gap-3 px-1 text-[11px]">
         <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
-          <span className="w-2.5 h-2.5 rounded bg-emerald-500/30 border border-emerald-500" /> Vacant
+          <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500" /> Vacant
         </span>
         <span className="flex items-center gap-1.5 text-rose-400 font-medium">
-          <span className="w-2.5 h-2.5 rounded bg-rose-500/30 border border-rose-500" /> Occupied
+          <span className="w-2.5 h-2.5 rounded-sm bg-rose-500/30 border border-rose-500" /> Occupied
         </span>
         <span className="flex items-center gap-1.5 text-amber-400 font-medium">
-          <span className="w-2.5 h-2.5 rounded bg-amber-500/30 border border-amber-500" /> Waiting Food
+          <span className="w-2.5 h-2.5 rounded-sm bg-amber-500/30 border border-amber-500" /> Waiting (Est.)
         </span>
         <span className="flex items-center gap-1.5 text-sky-400 font-medium">
-          <span className="w-2.5 h-2.5 rounded bg-sky-500/30 border border-sky-500" /> Dining
+          <span className="w-2.5 h-2.5 rounded-sm bg-sky-500/30 border border-sky-500" /> Dining (Est.)
         </span>
+        <span className="flex items-center gap-1.5 text-slate-400 font-medium">
+          <span className="w-2.5 h-2.5 rounded-sm bg-slate-500/30 border border-slate-500" /> Unknown
+        </span>
+        {queuePoly && (
+          <span className="flex items-center gap-1.5 text-blue-400 font-medium">
+            <span className="w-2.5 h-2.5 rounded-sm bg-blue-500/30 border border-blue-500" /> Queue Zone
+          </span>
+        )}
+        {entrancePoly && (
+          <span className="flex items-center gap-1.5 text-yellow-400 font-medium">
+            <span className="w-2.5 h-2.5 rounded-sm bg-yellow-500/30 border border-yellow-500" /> Entrance
+          </span>
+        )}
       </div>
     </div>
   );

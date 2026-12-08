@@ -23,11 +23,10 @@ class QueueRepository:
         entered_at: datetime,
         exited_at: datetime,
         waiting_duration_seconds: float,
+        session_id: str = "LEGACY_SESSION",
     ) -> QueueSession:
         """
-        Persist a completed queue waiting session.
-        Duration is recorded cleanly in seconds.
-        Privacy Guard: Strictly anonymous; no person/track IDs are stored.
+        Persist a completed queue waiting session scoped to an isolated video session.
         """
         if entered_at.tzinfo is None:
             entered_at = entered_at.replace(tzinfo=timezone.utc)
@@ -36,6 +35,7 @@ class QueueRepository:
 
         duration = max(0.0, float(waiting_duration_seconds))
         session = QueueSession(
+            session_id=session_id or "LEGACY_SESSION",
             entered_at=entered_at,
             exited_at=exited_at,
             waiting_duration_seconds=round(duration, 2),
@@ -52,10 +52,13 @@ class QueueRepository:
         end_time: Optional[datetime] = None,
         limit: int = 50,
         offset: int = 0,
+        session_id: Optional[str] = None,
     ) -> Tuple[List[QueueSession], int]:
-        """Query historical completed queue sessions with pagination."""
+        """Query historical completed queue sessions with pagination and optional session filter."""
         query = self.db.query(QueueSession)
 
+        if session_id:
+            query = query.filter(QueueSession.session_id == session_id)
         if start_time and hasattr(start_time, "year"):
             query = query.filter(QueueSession.exited_at >= start_time)
         if end_time and hasattr(end_time, "year"):
@@ -74,13 +77,10 @@ class QueueRepository:
         self,
         start_time: Optional[datetime] = None,
         end_time: Optional[datetime] = None,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Calculate aggregate wait time statistics for completed queue sessions:
-        - Total completed sessions
-        - Average waiting duration (seconds)
-        - Minimum waiting duration (seconds)
-        - Maximum waiting duration (seconds)
+        Calculate aggregate wait time statistics for completed queue sessions.
         """
         query = self.db.query(
             func.count(QueueSession.id).label("count"),
@@ -89,6 +89,8 @@ class QueueRepository:
             func.max(QueueSession.waiting_duration_seconds).label("max_duration"),
         )
 
+        if session_id:
+            query = query.filter(QueueSession.session_id == session_id)
         if start_time and hasattr(start_time, "year"):
             query = query.filter(QueueSession.exited_at >= start_time)
         if end_time and hasattr(end_time, "year"):

@@ -1,46 +1,125 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { useSystem } from '../../context/SystemContext';
-import { Server, Video, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Server, Video, RefreshCw, LogOut, UserCheck, Menu, Film } from 'lucide-react';
 
-export function Navbar({ onRefresh }) {
-  const { isConnected, isPipelineActive, lastSync, backendHealth } = useSystem();
+const ROUTE_TITLES = {
+  '/': 'Operations Overview',
+  '/floorplan': 'Live Floor Plan',
+  '/monitor': 'Live Vision Monitor',
+  '/queue': 'Queue Monitoring',
+  '/tables': 'Table Management',
+  '/analytics': 'Analytics & Reports',
+  '/alerts': 'Operational Alerts',
+  '/settings': 'System Settings',
+};
+
+export function Navbar({ onRefresh, onOpenMenu }) {
+  const {
+    isConnected,
+    isPipelineActive,
+    videoStatus,
+    sessions,
+    activeSessionId,
+    setActiveSessionId,
+    lastSync,
+    user,
+    logout,
+  } = useSystem();
+  const location = useLocation();
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'Operations Console';
+  const isPaused = Boolean(videoStatus?.is_paused);
 
   return (
-    <header className="h-16 bg-slate-950/80 backdrop-blur border-b border-slate-800/80 px-6 flex items-center justify-between shrink-0">
-      {/* Left: Section context */}
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-blue-400" />
-          <span>Operational Operations Console</span>
-        </span>
+    <header className="h-16 bg-[#080d1a]/85 backdrop-blur-md border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0 z-30">
+      {/* Left: Mobile Menu + Active View Breadcrumb */}
+      <div className="flex items-center gap-3 min-w-0">
+        {onOpenMenu && (
+          <button
+            onClick={onOpenMenu}
+            className="md:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
+        <div className="flex items-center gap-2 text-xs truncate">
+          <span className="text-slate-500 hidden sm:inline">Console</span>
+          <span className="text-slate-700 hidden sm:inline">/</span>
+          <span className="font-semibold text-slate-200 truncate">{pageTitle}</span>
+        </div>
       </div>
 
-      {/* Right: Live Telemetry Badges */}
-      <div className="flex items-center gap-4">
+      {/* Right: Live Telemetry Pills & User Identity */}
+      <div className="flex items-center gap-2.5">
+        {/* Session Context Switcher */}
+        {sessions.length > 0 && (
+          <div className="hidden lg:flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-1 text-xs">
+            <Film className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+            <select
+              value={activeSessionId || ''}
+              onChange={(e) => setActiveSessionId(e.target.value || null)}
+              className="bg-transparent text-slate-200 text-[11px] font-mono focus:outline-none cursor-pointer pr-1"
+              title="Active CCTV Session"
+            >
+              {sessions.map((s) => (
+                <option key={s.session_id} value={s.session_id} className="bg-slate-950 text-slate-200">
+                  {s.session_id} ({s.status})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Backend DB Status */}
-        <div className="flex items-center gap-2 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs">
+        <div className="flex items-center gap-2 rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-1.5 text-xs">
           <Server className={`h-3.5 w-3.5 ${isConnected ? 'text-emerald-400' : 'text-rose-400'}`} />
-          <span className="text-slate-400">Backend:</span>
+          <span className="text-slate-400 hidden sm:inline">API:</span>
           <span className={`font-semibold ${isConnected ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {isConnected ? 'ONLINE' : 'DISCONNECTED'}
+            {isConnected ? 'ONLINE' : 'OFFLINE'}
           </span>
         </div>
 
         {/* CV Pipeline Status */}
-        <div className="flex items-center gap-2 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-xs">
+        <div className="flex items-center gap-2 rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-1.5 text-xs">
           <Video className={`h-3.5 w-3.5 ${isPipelineActive ? 'text-emerald-400' : 'text-amber-400'}`} />
-          <span className="text-slate-400">Vision Pipeline:</span>
-          <span className={`font-semibold flex items-center gap-1.5 ${isPipelineActive ? 'text-emerald-400' : 'text-amber-400'}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${isPipelineActive ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
-            {isPipelineActive ? 'RUNNING' : 'OFFLINE'}
+          <span className="text-slate-400 hidden sm:inline">Vision:</span>
+          <span
+            className={`font-semibold flex items-center gap-1.5 ${
+              isPaused ? 'text-amber-300' : isPipelineActive ? 'text-emerald-400' : 'text-amber-400'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isPaused ? 'bg-amber-400' : isPipelineActive ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'
+              }`}
+            />
+            {isPaused ? 'PAUSED' : isPipelineActive ? 'LIVE' : 'IDLE'}
           </span>
         </div>
 
-        {/* Sync Info */}
+        {/* Sync Timestamp */}
         {lastSync && (
-          <span className="text-[11px] text-slate-500 font-mono hidden md:inline">
-            Sync: {lastSync.toLocaleTimeString()}
+          <span className="text-[11px] text-slate-500 font-mono hidden xl:inline tabular-metrics px-1">
+            {lastSync.toLocaleTimeString()}
           </span>
+        )}
+
+        {/* Authenticated User Role Pill */}
+        {user && (
+          <div className="flex items-center gap-2 rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 text-xs">
+            <UserCheck className="h-3.5 w-3.5 text-blue-400" />
+            <span className="text-slate-200 font-medium hidden sm:inline">{user.username}</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                user.role === 'owner'
+                  ? 'bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/30'
+                  : 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/30'
+              }`}
+            >
+              {user.role}
+            </span>
+          </div>
         )}
 
         {/* Manual Refresh */}
@@ -48,9 +127,20 @@ export function Navbar({ onRefresh }) {
           <button
             onClick={onRefresh}
             title="Refresh active view"
-            className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700 transition-colors"
+            className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 transition-colors"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        {/* Sign Out */}
+        {user && (
+          <button
+            onClick={logout}
+            title="Sign out"
+            className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

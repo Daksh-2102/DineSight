@@ -238,7 +238,12 @@ def draw_master_hud(
 def main():
     load_dotenv()
 
-    default_vid = os.getenv("DEFAULT_VIDEO_SOURCE", "data/sample_videos/restaurant_cctv_sample.mp4")
+    default_vid = os.getenv(
+        "DEFAULT_VIDEO_SOURCE",
+        "1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+    )
+    if not os.path.exists(default_vid):
+        default_vid = "data/sample_videos/restaurant_cctv_sample.mp4"
     if not os.path.exists(default_vid):
         default_vid = "data/sample_videos/pedestrians_surveillance.mp4"
 
@@ -298,8 +303,14 @@ def main():
     parser.add_argument(
         "--rois",
         type=str,
-        default="config/rois.json",
-        help="Path to ROI configuration file",
+        default=None,
+        help="Path to ROI configuration file (auto-inferred from --source if omitted)",
+    )
+    parser.add_argument(
+        "--session-id",
+        type=str,
+        default=None,
+        help="Isolated SQLite test-session ID (auto-inferred from --source if omitted)",
     )
     parser.add_argument(
         "--conf",
@@ -372,6 +383,13 @@ def main():
         help="Run without displaying a graphical window (useful for benchmarking)",
     )
     parser.add_argument(
+        "--preset",
+        type=str,
+        default=None,
+        choices=["fast", "balanced", "accurate"],
+        help="Runtime optimization preset: 'fast' (imgsz=480, skip=2), 'balanced' (640, skip=1), 'accurate' (800, skip=1)",
+    )
+    parser.add_argument(
         "--max-frames",
         type=int,
         default=0,
@@ -379,6 +397,23 @@ def main():
     )
 
     args = parser.parse_args()
+
+    if args.preset == "fast":
+        args.imgsz = 480
+        args.skip = max(2, args.skip)
+    elif args.preset == "balanced":
+        args.imgsz = 640
+    elif args.preset == "accurate":
+        args.imgsz = 800
+
+    # Auto-resolve matched ROI config and isolated session ID from --source
+    from backend.app.core.video_catalog import infer_catalog_for_path, load_roi_capabilities
+    matched_catalog = infer_catalog_for_path(str(args.source))
+    if not args.rois:
+        args.rois = matched_catalog["roi_config_path"] if matched_catalog else "config/rois.json"
+    if not args.session_id:
+        args.session_id = matched_catalog["default_session_id"] if matched_catalog else "LEGACY_SESSION"
+    caps = load_roi_capabilities(args.rois)
 
     # Map friendly phase aliases to internal execution modes
     mode_aliases = {
@@ -395,6 +430,11 @@ def main():
     if enable_vision:
         os.environ["ENABLE_VISION_PIPELINE"] = "1"
         os.environ["VISION_VIDEO_SOURCE"] = str(args.source)
+        os.environ["VISION_ROIS_PATH"] = str(args.rois)
+        os.environ["VISION_SESSION_ID"] = str(args.session_id)
+        os.environ["VISION_IMGSZ"] = str(args.imgsz)
+        os.environ["VISION_FRAME_SKIP"] = str(args.skip)
+        os.environ["VISION_LOOP"] = "0" if args.no_loop else "1"
 
     # Phase 4 API Server Mode
     if mode == "api":
@@ -438,9 +478,27 @@ def main():
             print(f"[Phase 5] Auto-launching background FastAPI backend on http://{args.host}:{args.port}...")
             backend_cmd = [sys.executable, __file__, "--mode", "api", "--host", args.host, "--port", str(args.port)]
             if enable_vision:
-                backend_cmd.extend(["--vision", "--source", str(args.source)])
+                backend_cmd.extend([
+                    "--vision",
+                    "--source", str(args.source),
+                    "--rois", str(args.rois),
+                    "--session-id", str(args.session_id),
+                    "--imgsz", str(args.imgsz),
+                    "--skip", str(args.skip),
+                ])
+                if args.no_loop:
+                    backend_cmd.append("--no-loop")
             backend_proc = subprocess.Popen(backend_cmd)
-            time.sleep(2.5)  # Allow backend to bind socket and initialize models
+            # Wait actively until FastAPI binds port (cold PyTorch import takes ~4s)
+            deadline = time.time() + 18.0
+            while time.time() < deadline:
+                if is_port_busy(args.host, args.port):
+                    print(f"[Phase 5] FastAPI backend is ready on http://{args.host}:{args.port}.")
+                    break
+                if backend_proc.poll() is not None:
+                    print(f"[Phase 5] Warning: Backend process exited early with code {backend_proc.returncode}.")
+                    break
+                time.sleep(0.4)
         try:
             frontend_dir = os.path.join(os.path.dirname(__file__), "frontend")
             subprocess.run(
@@ -496,27 +554,54 @@ def main():
             )
             table_ids = list(roi_manager.tables.keys())
             state_engine = TableStateEngine(table_ids=table_ids)
-            queue_monitor = QueueMonitor()
+            queue_monitor = QueueMonitor() if caps["queue_supported"] else None
             tripwire_line = None
-            if roi_manager.entrance_region and roi_manager.entrance_region.tripwire_normalized:
+            if caps["entrance_supported"] and roi_manager.entrance_region and roi_manager.entrance_region.tripwire_normalized:
                 tripwire_line = roi_manager.entrance_region.tripwire_normalized
-            entrance_monitor = EntranceMonitor(tripwire_line=tripwire_line)
+            entrance_monitor = EntranceMonitor(tripwire_line=tripwire_line) if caps["entrance_supported"] else None
         except Exception as e:
             print(f"[Warning] Could not initialize ROIManager: {e}")
 
-    # Phase 4 Database Event Adapter
+    # Phase 4 Database Event Adapter (only active for full analytics mode)
     db_session = None
     event_adapter = None
-    try:
-        from backend.app.db.connection import SessionLocal, init_db
-        from backend.app.services.event_adapter import PipelineEventAdapter
-        init_db()
-        db_session = SessionLocal()
-        event_adapter = PipelineEventAdapter(db=db_session, snapshot_interval_sec=10.0)
-        if roi_manager:
-            event_adapter.seed_tables_if_needed(args.rois)
-    except Exception as e:
-        print(f"[Warning] Could not initialize database event adapter: {e}")
+    base_ts_utc = None
+    peak_occupied_seen = 0
+    if mode == "full":
+        try:
+            from datetime import datetime, timezone
+            from backend.app.db.connection import SessionLocal, init_db
+            from backend.app.repositories.session_repository import SessionRepository
+            from backend.app.services.event_adapter import PipelineEventAdapter
+            init_db()
+            db_session = SessionLocal()
+            base_ts_utc = datetime.now(timezone.utc)
+            event_adapter = PipelineEventAdapter(
+                db=db_session,
+                snapshot_interval_sec=10.0,
+                session_id=args.session_id,
+                queue_supported=caps["queue_supported"],
+                entrance_supported=caps["entrance_supported"],
+                base_timestamp_utc=base_ts_utc,
+            )
+            if roi_manager:
+                event_adapter.seed_tables_if_needed(args.rois)
+            sess_repo = SessionRepository(db_session)
+            if args.session_id != "LEGACY_SESSION":
+                sess_repo.delete_session_data(args.session_id, include_session_row=False)
+            sess_repo.upsert_session(
+                session_id=args.session_id,
+                video_source=str(args.source),
+                roi_config_path=str(args.rois),
+                queue_supported=caps["queue_supported"],
+                entrance_supported=caps["entrance_supported"],
+                source_fps=reader.source_fps or 0.0,
+                total_frames=reader.total_frames,
+                duration_seconds=(reader.total_frames / reader.source_fps) if (reader.total_frames > 0 and reader.source_fps > 0) else 0.0,
+                status="RUNNING",
+            )
+        except Exception as e:
+            print(f"[Warning] Could not initialize database event adapter: {e}")
 
     meta = reader.get_metadata()
     print(f"Resolution   : {meta['target_resolution']}\n")
@@ -592,7 +677,12 @@ def main():
                     inf_time_ms = tracker.last_track_time_ms
                     device_name = tracker.device_name
 
-                    if current_mode == "full" and roi_manager and state_engine and queue_monitor:
+                    if current_mode == "full" and roi_manager and state_engine:
+                        video_now_sec = (
+                            current_idx / reader.source_fps
+                            if (reader.source_fps and reader.source_fps > 0 and current_idx > 0)
+                            else now
+                        )
                         h, w = current_frame.shape[:2]
                         # Separate person tracks from tableware items
                         person_trks, tableware_items = ByteTracker.separate_tracks(trks)
@@ -605,23 +695,32 @@ def main():
                         table_states = state_engine.update(
                             spatial_map["tables"],
                             table_tableware=table_tableware,
-                            now=now,
+                            now=video_now_sec,
                         )
-                        queue_metrics = queue_monitor.update(
-                            queue_tracks=spatial_map["queue"],
-                            counter_tracks=spatial_map.get("counter", []),
-                            now=now,
+                        occ_cnt_now = sum(
+                            1 for st in table_states.values() if st not in ("VACANT", "NONE", "UNKNOWN")
                         )
+                        peak_occupied_seen = max(peak_occupied_seen, occ_cnt_now)
+                        if queue_monitor and caps["queue_supported"]:
+                            queue_metrics = queue_monitor.update(
+                                queue_tracks=spatial_map["queue"],
+                                counter_tracks=spatial_map.get("counter", []),
+                                now=video_now_sec,
+                            )
+                        else:
+                            queue_metrics = {"available": False, "current_queue_length": None}
 
-                        if entrance_monitor:
+                        if entrance_monitor and caps["entrance_supported"]:
                             e_poly = roi_manager.entrance_region.get_pixel_polygon(w, h) if roi_manager.entrance_region else None
                             entrance_metrics = entrance_monitor.update(
                                 tracks=person_trks,
                                 frame_width=w,
                                 frame_height=h,
-                                now=now,
+                                now=video_now_sec,
                                 entrance_polygon=e_poly,
                             )
+                        else:
+                            entrance_metrics = {"available": False}
 
                         # Draw ROIs
                         table_counts = {t_id: len(spatial_map["tables"].get(t_id, [])) for t_id in roi_manager.tables}
@@ -629,7 +728,7 @@ def main():
                             annotated,
                             table_states=table_states,
                             table_occupant_counts=table_counts,
-                            queue_count=queue_metrics.get("current_queue_length", 0),
+                            queue_count=queue_metrics.get("current_queue_length") or 0,
                             counter_count=len(spatial_map.get("counter", [])),
                             entrance_metrics=entrance_metrics,
                             table_tableware=table_tableware,
@@ -640,14 +739,15 @@ def main():
 
                         # Phase 4: Feed live telemetry to SQLite event adapter
                         if event_adapter and state_engine:
-                            table_statuses = state_engine.get_all_statuses(now=now)
+                            table_statuses = state_engine.get_all_statuses(now=video_now_sec)
                             event_adapter.process_telemetry(
                                 table_statuses=table_statuses,
-                                queue_metrics=queue_metrics,
-                                entrance_metrics=entrance_metrics,
+                                queue_metrics=queue_metrics if caps["queue_supported"] else None,
+                                entrance_metrics=entrance_metrics if caps["entrance_supported"] else None,
                                 completed_queue_sessions=queue_monitor.completed_sessions if queue_monitor else None,
-                                now_sec=now,
+                                now_sec=video_now_sec,
                                 current_fps=reader.current_fps,
+                                active_customers=count,
                             )
                     else:
                         count = len(trks)
@@ -716,6 +816,28 @@ def main():
 
     finally:
         if db_session:
+            try:
+                from backend.app.repositories.session_repository import SessionRepository
+                s_repo = SessionRepository(db_session)
+                obs_sec = (
+                    current_idx / reader.source_fps
+                    if (reader.source_fps and reader.source_fps > 0 and current_idx > 0)
+                    else 0.0
+                )
+                s_repo.update_progress(
+                    session_id=args.session_id,
+                    processed_frames=current_idx,
+                    skipped_frames=0,
+                    dropped_frames=reader.dropped_frames,
+                    processed_duration_seconds=obs_sec,
+                    avg_pipeline_fps=reader.current_fps,
+                    mean_inference_ms=inf_time_ms if "inf_time_ms" in locals() else 0.0,
+                    peak_occupancy_tables=peak_occupied_seen,
+                    status="COMPLETED",
+                    completed=True,
+                )
+            except Exception as e:
+                print(f"[Warning] Failed to finalize session row: {e}")
             db_session.close()
         reader.release()
         if not args.headless:

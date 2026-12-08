@@ -81,6 +81,7 @@ class TableStateEvent(Base):
         nullable=False,
         index=True,
     )
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, default="LEGACY_SESSION", index=True)
     previous_state: Mapped[str] = mapped_column(String(32), nullable=False)
     current_state: Mapped[str] = mapped_column(String(32), nullable=False)
     occupant_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -114,6 +115,7 @@ class QueueSession(Base):
     __tablename__ = "queue_sessions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, default="LEGACY_SESSION", index=True)
     entered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     exited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     waiting_duration_seconds: Mapped[float] = mapped_column(Float, nullable=False)
@@ -139,6 +141,7 @@ class OccupancySnapshot(Base):
     __tablename__ = "occupancy_snapshots"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, default="LEGACY_SESSION", index=True)
     total_tables: Mapped[int] = mapped_column(Integer, nullable=False)
     occupied_tables: Mapped[int] = mapped_column(Integer, nullable=False)
     vacant_tables: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -166,6 +169,7 @@ class FootfallEvent(Base):
     __tablename__ = "footfall_events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, default="LEGACY_SESSION", index=True)
     direction: Mapped[str] = mapped_column(String(10), nullable=False)  # "ENTRY" or "EXIT"
     net_occupants: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     event_timestamp: Mapped[datetime] = mapped_column(
@@ -180,3 +184,71 @@ class FootfallEvent(Base):
             f"<FootfallEvent(id={self.id}, direction='{self.direction}', "
             f"net_occupants={self.net_occupants}, at={self.event_timestamp.isoformat()})>"
         )
+
+
+class UserAccount(Base):
+    """
+    Role-based user account for DineSight AI dashboard & API access.
+    Supports 'owner' and 'manager' roles with salted PBKDF2-HMAC-SHA256 hashes.
+    """
+    __tablename__ = "user_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    role: Mapped[str] = mapped_column(String(24), nullable=False, default="manager")  # "owner" | "manager"
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+    def __repr__(self) -> str:
+        return f"<UserAccount(id={self.id}, username='{self.username}', role='{self.role}')>"
+
+
+class AlertRuleConfig(Base):
+    """
+    Persisted operational alert SLA thresholds configured by the Owner.
+    """
+    __tablename__ = "alert_rule_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    high_occupancy_pct: Mapped[float] = mapped_column(Float, nullable=False, default=80.0)
+    queue_congestion_count: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    long_wait_sec: Mapped[float] = mapped_column(Float, nullable=False, default=60.0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+    )
+
+
+class VideoProcessingSession(Base):
+    """
+    Tracks individual CCTV video test sessions so metrics, events, and analytics
+    are cleanly isolated per video run without overwriting historical data.
+    """
+    __tablename__ = "video_processing_sessions"
+
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    video_source: Mapped[str] = mapped_column(String(256), nullable=False)
+    roi_config_path: Mapped[str] = mapped_column(String(256), nullable=False, default="config/rois.json")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="INITIALIZED")
+    total_frames: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    processed_frames: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    skipped_frames: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    dropped_frames: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_fps: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    duration_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    processed_duration_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    queue_supported: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    entrance_supported: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    device_name: Mapped[str] = mapped_column(String(64), nullable=False, default="CPU")
+    avg_pipeline_fps: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    mean_inference_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    peak_occupancy_tables: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -27,6 +27,7 @@ STATE_COLORS = {
     "OCCUPIED": (40, 40, 220),         # Vibrant Red
     "WAITING_FOR_FOOD": (20, 140, 255),# Warm Amber / Orange
     "DINING": (220, 120, 20),          # Royal Blue
+    "UNKNOWN": (130, 130, 130),        # Slate Gray (Uncertain / Occluded)
     "QUEUE": (230, 180, 40),           # Cyan / Gold
     "ENTRANCE": (160, 160, 160),       # Cool Slate Gray
     "DEFAULT": (180, 180, 180),        # Neutral Gray

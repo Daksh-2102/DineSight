@@ -82,10 +82,37 @@ def ensure_db_directory(db_url: str) -> None:
             os.makedirs(dir_path, exist_ok=True)
 
 
+def _apply_sqlite_migrations(target_engine: Engine) -> None:
+    """
+    Backward-compatible SQLite column migration:
+    Adds `session_id` to legacy tables on existing SQLite databases without
+    dropping or modifying historical data.
+    """
+    if not str(target_engine.url).startswith("sqlite"):
+        return
+
+    migrated_tables = (
+        "table_state_events",
+        "queue_sessions",
+        "occupancy_snapshots",
+        "footfall_events",
+    )
+    with target_engine.begin() as conn:
+        for tbl in migrated_tables:
+            cols = [row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({tbl})").fetchall()]
+            if cols and "session_id" not in cols:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE {tbl} ADD COLUMN session_id VARCHAR(64) NOT NULL DEFAULT 'LEGACY_SESSION'"
+                )
+                conn.exec_driver_sql(
+                    f"CREATE INDEX IF NOT EXISTS ix_{tbl}_session_id ON {tbl} (session_id)"
+                )
+
+
 def init_db(engine_override: Optional[Engine] = None) -> None:
     """
-    Initialize database schema by creating all registered SQLAlchemy tables.
-    Safe to call multiple times (create_all ignores existing tables).
+    Initialize database schema by creating all registered SQLAlchemy tables
+    and applying backward-compatible SQLite migrations.
     """
     target_engine = engine_override or engine
     ensure_db_directory(str(target_engine.url))
@@ -94,6 +121,7 @@ def init_db(engine_override: Optional[Engine] = None) -> None:
     import backend.app.db.models  # noqa: F401
 
     Base.metadata.create_all(bind=target_engine)
+    _apply_sqlite_migrations(target_engine)
 
 
 def reset_db(engine_override: Optional[Engine] = None) -> None:

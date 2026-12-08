@@ -142,8 +142,13 @@ def draw_phase3_hud(
 def main():
     load_dotenv()
 
-    default_vid = os.getenv("DEFAULT_VIDEO_SOURCE", "data/sample_videos/restaurant_cctv_sample.mp4")
-    if not os.path.exists(default_vid):
+    default_vid = os.getenv(
+        "DEFAULT_VIDEO_SOURCE",
+        "1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+    )
+    if not os.path.exists(default_vid) and os.path.exists("1796713816471.mp4"):
+        default_vid = "1796713816471.mp4"
+    elif not os.path.exists(default_vid):
         default_vid = "data/sample_videos/pedestrians_surveillance.mp4"
 
     parser = argparse.ArgumentParser(
@@ -164,8 +169,8 @@ def main():
     parser.add_argument(
         "--rois",
         type=str,
-        default="config/rois.json",
-        help="Path to ROI JSON configuration file",
+        default=None,
+        help="Path to ROI JSON configuration file (auto-inferred from --source if omitted)",
     )
     parser.add_argument(
         "--conf",
@@ -227,6 +232,13 @@ def main():
     )
 
     args = parser.parse_args()
+    from backend.app.core.video_catalog import infer_catalog_for_path, load_roi_capabilities
+    matched_cat = infer_catalog_for_path(str(args.source))
+    if not args.rois:
+        args.rois = matched_cat["roi_config_path"] if matched_cat else (
+            "config/rois_1796713816471.json" if os.path.exists("config/rois_1796713816471.json") else "config/rois.json"
+        )
+    caps = load_roi_capabilities(args.rois)
     source_val: Union[str, int] = int(args.source) if args.source.isdigit() else args.source
 
     print("\n" + "=" * 70)
@@ -277,8 +289,8 @@ def main():
         release_time_sec=args.release,
     )
 
-    # 5. Initialize Queue Monitor
-    queue_monitor = QueueMonitor(min_dwell_sec=args.dwell, loss_grace_sec=args.release)
+    # 5. Initialize Queue Monitor only when camera ROI supports queue analytics
+    queue_monitor = QueueMonitor(min_dwell_sec=args.dwell, loss_grace_sec=args.release) if caps["queue_supported"] else None
 
     meta = reader.get_metadata()
     print(f"Resolution   : {meta['target_resolution']}")
@@ -316,9 +328,13 @@ def main():
                 table_occupants = spatial_map["tables"]
                 table_states = state_engine.update(table_occupants, now=now)
 
-                # 4. Update Queue Monitor
+                # 4. Update Queue Monitor if calibrated
                 queue_tracks = spatial_map["queue"]
-                queue_metrics = queue_monitor.update(queue_tracks, now=now)
+                queue_metrics = (
+                    queue_monitor.update(queue_tracks, now=now)
+                    if queue_monitor is not None
+                    else {"available": False, "current_queue_length": 0, "longest_current_wait_sec": 0.0}
+                )
 
                 current_frame = frame
             else:
@@ -374,7 +390,8 @@ def main():
                     reader.restart()
                     tracker.reset()
                     state_engine.reset()
-                    queue_monitor.reset()
+                    if queue_monitor is not None:
+                        queue_monitor.reset()
                     print("[Playback] Video rewound and state machines reset.")
                 elif key in (ord('+'), ord('=')):
                     reader.frame_skip += 1

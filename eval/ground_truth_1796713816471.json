@@ -1,0 +1,91 @@
+{
+  "version": "1.0",
+  "dataset": "1796713816471.mp4",
+  "resolution": [1920, 1088],
+  "fps": 6.000024,
+  "total_video_frames": 9793,
+  "description": "Manually verified ground-truth keyframes for 1796713816471.mp4 (27m 12s cafe CCTV, 6 dining tables T1-T6, no queue/entrance lane).",
+  "keyframes": [
+    {
+      "frame_index": 0,
+      "time_sec": 0.0,
+      "expected_persons": 9,
+      "expected_table_occupants": {"T1": 0, "T2": 2, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "VACANT", "T3": "VACANT", "T4": "VACANT", "T5": "VACANT", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "Start frame (13:34:27): 9 seated customers (T2=2, T4=3, T5=4); dwell threshold not yet elapsed."
+    },
+    {
+      "frame_index": 18,
+      "time_sec": 3.0,
+      "expected_persons": 9,
+      "expected_table_occupants": {"T1": 0, "T2": 2, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "OCCUPIED", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "3.0s (13:34:30): Dwell >= 2.0s confirms T2, T4, T5 occupied; T1, T3, T6 vacant."
+    },
+    {
+      "frame_index": 2448,
+      "time_sec": 408.0,
+      "expected_persons": 9,
+      "expected_table_occupants": {"T1": 0, "T2": 2, "T3": 0, "T4": 3, "T5": 3, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "OCCUPIED", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "25% mark (13:41:15): T2=2, T4=3, T5=3 seated + 1 staff at rear counter."
+    },
+    {
+      "frame_index": 2821,
+      "time_sec": 470.17,
+      "expected_persons": 11,
+      "expected_table_occupants": {"T1": 0, "T2": 2, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "OCCUPIED", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "7m 50s (13:42:17): T2=2, T4=3, T5=4 seated + 2 patrons standing by back door/counter."
+    },
+    {
+      "frame_index": 3301,
+      "time_sec": 550.17,
+      "expected_persons": 11,
+      "expected_table_occupants": {"T1": 0, "T2": 1, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "OCCUPIED", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "9m 10s (13:43:37): T2=1 seated (1 departing into aisle), T4=3, T5=4 + 3 standing."
+    },
+    {
+      "frame_index": 4896,
+      "time_sec": 816.0,
+      "expected_persons": 8,
+      "expected_table_occupants": {"T1": 0, "T2": 0, "T3": 0, "T4": 3, "T5": 3, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "VACANT", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "50% mark (13:48:03): T2 turned over to VACANT; 1 server walking aisle + 1 counter staff; T4=3, T5=3."
+    },
+    {
+      "frame_index": 6000,
+      "time_sec": 1000.0,
+      "expected_persons": 7,
+      "expected_table_occupants": {"T1": 0, "T2": 0, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "VACANT", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "16m 40s (13:51:07): Quiet dining period with T4=3, T5=4 seated; T1/T2/T3/T6 vacant."
+    },
+    {
+      "frame_index": 7344,
+      "time_sec": 1224.0,
+      "expected_persons": 7,
+      "expected_table_occupants": {"T1": 0, "T2": 0, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "VACANT", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "75% mark (13:54:51): T4=3, T5=4 seated; T1/T2/T3/T6 vacant."
+    },
+    {
+      "frame_index": 9791,
+      "time_sec": 1631.83,
+      "expected_persons": 7,
+      "expected_table_occupants": {"T1": 0, "T2": 0, "T3": 0, "T4": 3, "T5": 4, "T6": 0},
+      "expected_table_states": {"T1": "VACANT", "T2": "VACANT", "T3": "VACANT", "T4": "OCCUPIED", "T5": "OCCUPIED", "T6": "VACANT"},
+      "expected_queue_count": 0,
+      "description": "End frame (14:01:38): T4=3, T5=4 seated; T1/T2/T3/T6 vacant."
+    }
+  ]
+}

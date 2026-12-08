@@ -24,13 +24,20 @@ from backend.app.core.video_reader import VideoReader
 def main():
     load_dotenv()
 
+    default_vid = os.getenv(
+        "DEFAULT_VIDEO_SOURCE",
+        "1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+    )
+    if not os.path.exists(default_vid) and os.path.exists("1796713816471.mp4"):
+        default_vid = "1796713816471.mp4"
+
     parser = argparse.ArgumentParser(
         description="DineSight AI - Phase 1: Video Ingestion & Telemetry"
     )
     parser.add_argument(
         "--source",
         type=str,
-        default=os.getenv("DEFAULT_VIDEO_SOURCE", "data/sample_videos/restaurant_sample.mp4"),
+        default=default_vid,
         help="Path to video file, webcam index (e.g. 0), or RTSP URL",
     )
     parser.add_argument(
@@ -47,6 +54,8 @@ def main():
     )
     parser.add_argument(
         "--skip",
+        
+        
         type=int,
         default=int(os.getenv("FRAME_SKIP_INTERVAL", 1)),
         help="Frame skip interval (1 = process all frames, 2 = every 2nd frame)",

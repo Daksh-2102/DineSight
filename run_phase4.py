@@ -6,7 +6,7 @@ and FastAPI Operational Analytics REST Backend.
 
 Components:
 - SQLite Persistent Storage (data/dinesight.db)
-- SQLAlchemy 2.0 ORM & Auto-Seeding (config/rois.json)
+- SQLAlchemy 2.0 ORM & Auto-Seeding (config/rois_1796713816471.json)
 - FastAPI ASGI Application with Pydantic v2 validation
 - Interactive Swagger UI (/docs) and ReDoc (/redoc)
 - Optional Live Video Pipeline integration with SQLite logging (--vision)
@@ -54,29 +54,41 @@ def run_diagnostics(db_path: str = "data/dinesight.db"):
         a_repo = AnalyticsRepository(db)
 
         # Auto-seed if needed
-        active_tables = t_repo.count_active()
-        if active_tables == 0:
-            roi_path = "config/rois.json"
-            if os.path.exists(roi_path):
-                t_repo.seed_from_config(roi_path)
-                print(f"[Seed] Auto-seeded tables from '{roi_path}'.")
-                active_tables = t_repo.count_active()
+        roi_path = os.getenv(
+            "ROI_CONFIG_PATH",
+            "config/rois_1796713816471.json" if os.path.exists("config/rois_1796713816471.json") else "config/rois.json",
+        )
+        if os.path.exists(roi_path) and not t_repo.get_by_id("T1"):
+            t_repo.seed_from_config(roi_path)
+            print(f"[Seed] Auto-seeded tables from '{roi_path}'.")
 
-        tables = t_repo.get_all(active_only=True)
-        events, total_events = e_repo.get_events(limit=5)
-        footfall, total_footfall = e_repo.get_footfall_events(limit=5)
-        queue_stats = q_repo.get_statistics()
-        snapshots, total_snapshots = a_repo.get_snapshots(limit=5)
+        from backend.app.core.video_catalog import load_roi_capabilities
+        from backend.app.repositories.session_repository import SessionRepository
+        caps = load_roi_capabilities(roi_path)
+        s_repo = SessionRepository(db)
+        latest_sess = s_repo.get_latest_session()
+        target_sid = latest_sess.session_id if latest_sess else None
+        table_ids = caps["table_ids"] if caps["table_ids"] else None
+
+        tables = t_repo.get_all(active_only=True, table_ids=table_ids)
+        events, total_events = e_repo.get_events(limit=5, session_id=target_sid)
+        footfall, total_footfall = e_repo.get_footfall_events(limit=5, session_id=target_sid)
+        queue_stats = q_repo.get_statistics(session_id=target_sid) if caps["queue_supported"] else None
+        snapshots, total_snapshots = a_repo.get_snapshots(limit=5, session_id=target_sid)
 
         print("\n[Database Entity Health Check]")
-        print(f"  • Configured Tables    : {active_tables} active dining tables")
+        print(f"  • Active Session ID    : {target_sid or 'ALL'}")
+        print(f"  • Configured Tables    : {len(tables)} active dining tables")
         for tbl in tables:
             print(f"      - {tbl.id}: '{tbl.table_name}' (Capacity: {tbl.max_capacity})")
         print(f"  • State Events Logged  : {total_events} recorded transitions")
-        print(f"  • Footfall Crossings   : {total_footfall} entrance events")
-        print(f"  • Queue Completed Waits: {queue_stats.get('total_completed_sessions', 0)} sessions")
-        print(f"      - Average Wait     : {queue_stats.get('avg_waiting_seconds', 0.0):.1f}s")
-        print(f"  • Occupancy Snapshots  : {total_snapshots} periodic 30s rollups")
+        print(f"  • Footfall Crossings   : {total_footfall if caps['entrance_supported'] else 'Unavailable (Not in view)'}")
+        if caps["queue_supported"] and queue_stats is not None:
+            print(f"  • Queue Completed Waits: {queue_stats.get('total_completed_sessions', 0)} sessions")
+            print(f"      - Average Wait     : {queue_stats.get('avg_waiting_seconds', 0.0):.1f}s")
+        else:
+            print("  • Queue Analytics      : Unavailable (No queue lane in camera view)")
+        print(f"  • Occupancy Snapshots  : {total_snapshots} periodic rollups")
 
         print("\n[Status] Database verification successful. All 5 entities operational.")
         print("=" * 70 + "\n")
@@ -122,7 +134,10 @@ def main():
     parser.add_argument(
         "--video",
         type=str,
-        default=os.getenv("DEFAULT_VIDEO_SOURCE", "data/sample_videos/restaurant_cctv_sample.mp4"),
+        default=os.getenv(
+            "DEFAULT_VIDEO_SOURCE",
+            "1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+        ),
         help="Video source path for vision mode",
     )
     parser.add_argument(
@@ -153,13 +168,12 @@ def main():
         print(f"Database     : data/dinesight.db")
         print("=" * 70 + "\n")
 
-        # Invoke run.py in full mode with --db
+        # Invoke run.py in full mode with matched ROI and DB persistence
         cmd = [
             sys.executable,
             str(PROJECT_ROOT / "run.py"),
             "--mode", "full",
             "--source", args.video,
-            "--db",
         ]
         if args.headless:
             cmd.append("--headless")

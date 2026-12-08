@@ -42,6 +42,13 @@ COCO_TABLEWARE_NAMES = {
     45: "bowl",
 }
 
+# Standard COCO furniture classes (chair, dining table)
+COCO_FURNITURE_CLASSES = [56, 60]
+COCO_FURNITURE_NAMES = {
+    56: "chair",
+    60: "dining table",
+}
+
 
 class YOLODetector:
     """
@@ -56,6 +63,7 @@ class YOLODetector:
         target_classes: Optional[List[int]] = None,
         device: Optional[str] = None,
         imgsz: int = 640,
+        half: Optional[bool] = None,
     ):
         """
         Initialize the YOLOv8 detector.
@@ -70,6 +78,8 @@ class YOLODetector:
             target_classes: List of class IDs to filter for. Default [0] ('person').
             device: 'cuda', 'cpu', or None ('auto' detects available hardware).
             imgsz: Input image dimension for model inference (e.g., 640).
+            half: Enable FP16 half-precision inference on CUDA GPUs. If None,
+                  automatically enabled when running on CUDA and disabled on CPU.
         """
         self.model_path = model_path
         self.conf_threshold = float(conf_threshold)
@@ -86,6 +96,8 @@ class YOLODetector:
 
         # 2. Hardware Detection & Device Selection
         self.device, self.device_name = self._resolve_device(device)
+        is_cuda = self.device.startswith("cuda")
+        self.use_half: bool = is_cuda if half is None else (bool(half) and is_cuda)
 
         # 3. Load YOLOv8 Model
         try:
@@ -170,16 +182,19 @@ class YOLODetector:
 
         t_start = time.perf_counter()
 
-        # Run inference with configurable NMS IoU threshold
-        results = self.model.predict(
-            source=frame,
-            conf=self.conf_threshold,
-            iou=self.iou_threshold,
-            classes=self.target_classes,
-            imgsz=self.imgsz,
-            device=self.device,
-            verbose=False,
-        )
+        # Run inference with configurable NMS IoU threshold and FP16 CUDA optimization
+        predict_kwargs = {
+            "source": frame,
+            "conf": self.conf_threshold,
+            "iou": self.iou_threshold,
+            "classes": self.target_classes,
+            "imgsz": self.imgsz,
+            "device": self.device,
+            "verbose": False,
+        }
+        if self.use_half:
+            predict_kwargs["half"] = True
+        results = self.model.predict(**predict_kwargs)
 
         t_end = time.perf_counter()
         delta_s = t_end - t_start
@@ -235,15 +250,18 @@ class YOLODetector:
         if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
             return []
 
-        results = self.model.predict(
-            source=frame,
-            conf=conf_threshold,
-            iou=self.iou_threshold,
-            classes=COCO_TABLEWARE_CLASSES,
-            imgsz=self.imgsz,
-            device=self.device,
-            verbose=False,
-        )
+        tw_kwargs = {
+            "source": frame,
+            "conf": conf_threshold,
+            "iou": self.iou_threshold,
+            "classes": COCO_TABLEWARE_CLASSES,
+            "imgsz": self.imgsz,
+            "device": self.device,
+            "verbose": False,
+        }
+        if self.use_half:
+            tw_kwargs["half"] = True
+        results = self.model.predict(**tw_kwargs)
 
         detections = []
         if not results or len(results) == 0:

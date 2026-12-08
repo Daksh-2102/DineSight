@@ -1,7 +1,7 @@
 # DineSight AI
 ## Computer Vision & Video Analytics for Intelligent Restaurant Operations
 
-DineSight AI transforms standard restaurant CCTV video streams into an automated, real-time operational intelligence platform. Built with PyTorch, Ultralytics YOLOv8, ByteTrack, OpenCV, SQLite, SQLAlchemy, and FastAPI, DineSight continuously monitors dining room table occupancy, service queues, customer wait durations, entrance footfall rates, and table-turnover activity without requiring intrusive hardware sensors.
+DineSight AI transforms standard restaurant CCTV video streams into an automated, real-time operational intelligence platform. Built with PyTorch, Ultralytics YOLOv8, ByteTrack, OpenCV, SQLite, SQLAlchemy, FastAPI, React 18, Vite, Tailwind CSS, and Recharts, DineSight continuously monitors dining room table occupancy, service queues, customer wait durations, entrance footfall rates, and table-turnover activity without requiring intrusive hardware sensors.
 
 ---
 
@@ -10,10 +10,11 @@ DineSight AI transforms standard restaurant CCTV video streams into an automated
 - [x] **Phase 1: Video Ingestion & Telemetry** (OpenCV Ingestion, Aspect-Ratio Scaling, Frame Sampling, FPS Calculation)
 - [x] **Phase 2: Object Detection & Multi-Object Tracking** (YOLOv8 Nano, ByteTrack 2-Stage Association, ID Persistence)
 - [x] **Phase 3: Spatial ROI Mapping, Table-State Engine, Queue & Footfall** (Perspective ROIs, Hybrid Spatial Association, Grounded Table FSM, Directional Entrance Tripwire, Tableware Detection)
-- [x] **Surveillance Calibration & Empirical Validation** (12 Forensic Engineering Milestones, 96.8% Counting Accuracy, 90.0% Table Accuracy, 21.4 FPS CPU Throughput)
-- [x] **Phase 4: SQLite Database & FastAPI Backend** (SQLAlchemy ORM, Event Logging Adapter, Live State Service, REST Endpoints, 122 Tests Passing)
-- [ ] **Phase 5: React + Vite Web Dashboard** (Live CCTV Video Stream, Interactive Floor Plan, Real-time Operations HUD, Historical Recharts Analytics)
-- [ ] **Phase 6: Final Verification, Presentation & Deployment Documentation**
+- [x] **Surveillance Calibration & Empirical Validation** (96.8% Counting Accuracy, 90.0% Primary Table Occupancy, 78.0% Strict 5-State Match, 22.9 FPS Baseline CPU / 35.1 FPS @ 480px, 493.6 MB RSS, 64.47 s Max Track Persistence)
+- [x] **Phase 4: SQLite Database & FastAPI Backend** (SQLAlchemy 2.0 ORM, PBKDF2/JWT RBAC Auth, Configurable SLA Alerts, Peak Hours & CSV/JSON Exports, REST Endpoints)
+- [x] **Phase 5: React + Vite Web Dashboard** (Role-Based Login, Responsive Layout + `ErrorBoundary`, Live MJPEG CCTV Stream, Interactive SVG Floor Plan with `UNKNOWN` State, Recharts Analytics & Peak Hours, Configurable Alerts)
+- [x] **Phase 6: Final Verification, Optimization & Documentation** (Full-Clip CCTV Benchmark with Confusion Matrix & `psutil` Resource Profiling, RTSP Recovery, 142/142 Tests Passing, Final Report & Presentation Guide)
+- [x] **Real CCTV Integration & Calibration (`1796713816471.mp4`)** (Calibrated `T1`–`T6` ROIs in `config/rois_1796713816471.json`, Dynamic React SVG Floor Plan, Session Isolation `CCTV_1796713816471`, `Unavailable` Queue/Entrance Semantics, 92.6% Keyframe Occupancy Accuracy, Complete 27m12s Analytics & `DINESIGHT_NEW_CCTV_TEST_REPORT.md`)
 
 ---
 
@@ -94,20 +95,26 @@ DineSight AI transforms standard restaurant CCTV video streams into an automated
 # Activate Python Virtual Environment
 .\.venv\Scripts\Activate.ps1
 
-# Mode 1: Full Computer Vision Pipeline with Real-Time SQLite Event Logging (Default)
+# Mode 1: Full-Stack System (Vision + DB + FastAPI + React Web Dashboard)
+.\.venv\Scripts\python.exe run.py --mode fullstack
+
+# Mode 2: Phase 5 React Web Dashboard (auto-launches backend on port 8000 if needed)
+.\.venv\Scripts\python.exe run.py --mode phase5
+
+# Mode 3: Start the Phase 4 FastAPI Backend Server (+ optional --vision worker)
+.\.venv\Scripts\python.exe run.py --mode phase4 --vision
+
+# Mode 4: Full Desktop CV Pipeline with Real-Time SQLite Event Logging (Phase 3 Default)
 .\.venv\Scripts\python.exe run.py
 
-# Mode 2: Start the FastAPI Backend Server
-.\.venv\Scripts\python.exe run.py --mode api
+# Mode 5: Standalone ByteTrack Multi-Object Tracking (Phase 2)
+.\.venv\Scripts\python.exe run.py --mode phase2
 
-# Mode 3: Standalone ByteTrack Multi-Object Tracking (Phase 2)
-.\.venv\Scripts\python.exe run.py --mode track
-
-# Mode 4: Standalone YOLOv8 Detections (Phase 2)
+# Mode 6: Standalone YOLOv8 Detections (Phase 2)
 .\.venv\Scripts\python.exe run.py --mode detect
 
-# Mode 5: Raw Video Ingestion Baseline (Phase 1)
-.\.venv\Scripts\python.exe run.py --mode raw
+# Mode 7: Raw Video Ingestion Baseline (Phase 1)
+.\.venv\Scripts\python.exe run.py --mode phase1
 ```
 
 ### Keyboard Controls During Video Playback
@@ -203,7 +210,18 @@ Interactive Swagger UI documentation is available in your browser at: **`http://
 | **`GET`** | `/api/queue/history` | Paginated historical completed queue waiting sessions. |
 | **`GET`** | `/api/analytics/overview` | Executive KPI overview (occupancy %, total tables, queue length, avg wait). |
 | **`GET`** | `/api/analytics/occupancy` | Historical occupancy snapshots for charts and time-series visualization. |
-| **`GET`** | `/api/analytics/table-utilization`| Turnover statistics and transition counts per table. |
+| **`GET`** | `/api/analytics/table-utilization`| Turnover statistics, avg occupancy duration, and transition counts per table. |
+| **`GET`** | `/api/analytics/peak-hours` | Hourly occupancy % and queue aggregations by UTC hour of day. |
+| **`GET`** | `/api/analytics/export` | Downloadable Daily/Weekly/All CSV or JSON operational reports (Authenticated). |
+| **`POST`** | `/api/auth/login` | Role-based authentication (`owner` / `manager`) returning HS256 JWT token. |
+| **`GET`** | `/api/auth/me` | Current authenticated user profile and role. |
+| **`GET`** | `/api/auth/users` | Active user directory (`owner` role only). |
+| **`GET`** | `/api/alerts/active` | Server-evaluated operational alerts against persisted SLA thresholds. |
+| **`GET`/`PUT`** | `/api/alerts/thresholds` | View or update SLA alert thresholds (`PUT` restricted to `owner` role). |
+| **`GET`** | `/api/video/feed` | Live annotated CCTV MJPEG stream (`multipart/x-mixed-replace`). |
+| **`GET`** | `/api/video/status` | Background vision worker state, active FPS, device, frame drops, and reconnects. |
+| **`POST`** | `/api/video/start` | Start the background YOLOv8 + ByteTrack vision worker (Authenticated). |
+| **`POST`** | `/api/video/stop` | Stop the active background vision worker cleanly (Authenticated). |
 
 ### Example API Responses (Verified from Actual Test Runs)
 
@@ -263,32 +281,37 @@ Interactive Swagger UI documentation is available in your browser at: **`http://
 
 ---
 
-## Automated Test Suite (122 / 122 Tests Passing)
+## Automated Test Suite (135 / 135 Tests Passing)
 
-Execute the complete project test suite across all 18 test files:
+Execute the complete project test suite across all 20 test files:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 
 # Output:
-# Ran 122 tests in ~59s
-# OK (All 122 tests passing, 0 failures, 0 errors)
+# Ran 135 tests
+# OK (All 135 tests passing, 0 failures, 0 errors)
+```
+
+For a live HTTP + Vite proxy + MJPEG stream smoke check, run:
+```powershell
+.\.venv\Scripts\python.exe tools/verify_live_stack.py
 ```
 
 ### Complete Test Coverage Breakdown
 
 | Phase / Module | Test File | Test Count | Status |
 | :--- | :--- | :---: | :---: |
-| **Phase 1: Video Ingestion** | `tests/test_video_reader.py` | 6 | **PASS** |
+| **Phase 1: Video Ingestion & RTSP** | `tests/test_video_reader.py` | 7 | **PASS** |
 | **Phase 2: Detection** | `tests/test_detector.py` | 12 | **PASS** |
 | **Phase 2: Tracking** | `tests/test_tracker.py` | 9 | **PASS** |
 | **Phase 3: Spatial ROIs** | `tests/test_roi_manager.py` | 10 | **PASS** |
-| **Phase 3: Table States** | `tests/test_state_engine.py` | 9 | **PASS** |
+| **Phase 3: Table States & UNKNOWN** | `tests/test_state_engine.py` | 10 | **PASS** |
 | **Phase 3: Queue Monitoring** | `tests/test_queue_monitor.py` | 7 | **PASS** |
 | **Phase 3: Entrance Tripwire** | `tests/test_entrance_monitor.py` | 10 | **PASS** |
 | **Phase 3: Integration** | `tests/test_phase3_integration.py` | 2 | **PASS** |
 | **Validation Benchmark** | `tests/test_evaluation.py` | 5 | **PASS** |
-| **Master Runner Integration**| `tests/test_master_runner.py` | 10 | **PASS** |
+| **Master & Phase Runners** | `tests/test_master_runner.py` | 13 | **PASS** |
 | **Phase 4: Database Layer** | `tests/test_database.py` | 9 | **PASS** |
 | **Phase 4: Repositories** | `tests/test_event_repository.py` | 7 | **PASS** |
 | **Phase 4: Event Services** | `tests/test_event_service.py` | 6 | **PASS** |
@@ -297,7 +320,9 @@ Execute the complete project test suite across all 18 test files:
 | **Phase 4: API Events** | `tests/test_api_events.py` | 3 | **PASS** |
 | **Phase 4: API Queue** | `tests/test_api_queue.py` | 5 | **PASS** |
 | **Phase 4: API Analytics** | `tests/test_api_analytics.py` | 5 | **PASS** |
-| **Grand Total** | **18 Test Suites Covering Phases 1–4** | **124 / 124** | **100% PASS** |
+| **Phase 5/6: RBAC Auth, Alerts & Export** | `tests/test_api_auth_and_alerts.py` | 5 | **PASS** |
+| **Week 8: End-to-End Pipeline -> DB -> API** | `tests/test_end_to_end_system.py` | 1 | **PASS** |
+| **Grand Total** | **20 Test Suites Covering Phases 1–6** | **135 / 135** | **100% PASS** |
 
 ---
 
@@ -307,7 +332,7 @@ Phase 5 transforms DineSight AI into a full-stack, enterprise-grade restaurant o
 
 ### 1. Key Features
 - **Modern SaaS Operations Interface**: Built with React 18, Vite, Tailwind CSS, Lucide React, and Recharts.
-- **Interactive SVG Floor Plan**: Accurately renders physical table polygons calibrated directly from `config/rois.json`, color-coded dynamically by occupancy state (`VACANT` emerald, `OCCUPIED` rose, `WAITING_FOR_FOOD` amber, `DINING` sky).
+- **Interactive SVG Floor Plan**: Accurately renders physical table polygons calibrated directly from the active ROI layout (`config/rois_1796713816471.json` with `T1`–`T6` for `1796713816471.mp4`), color-coded dynamically by occupancy state (`VACANT` emerald, `OCCUPIED` rose, `WAITING_FOR_FOOD` amber, `DINING` sky, `UNKNOWN` slate).
 - **Table Inspection Drawer**: Interactive slide-over sheet displaying real-time occupant counts, tableware status, and paginated state-transition audit logs from SQLite.
 - **Queue Operations Center**: Real-time counter dwell times, active waiter timers, aggregate distributions (min, avg, max wait), and completed session history.
 - **Executive Analytics Charts**: Longitudinal occupancy trends (AreaChart with gradients) and per-table turnover comparison (BarChart).
@@ -325,7 +350,7 @@ python run_phase5.py
 
 # Option C: Start dashboard with custom video file or webcam
 python run.py --mode fullstack --source 0               # Live laptop webcam
-python run_phase5.py --video data/sample_videos/restaurant_cctv_sample.mp4
+python run_phase5.py --video 1796713816471.mp4
 
 # Option D: Verify production asset compilation
 python run_phase5.py --build

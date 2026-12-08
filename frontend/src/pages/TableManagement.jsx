@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import { useSystem } from '../context/SystemContext';
 import { tableService } from '../services/tableService';
 import { usePolling } from '../hooks/usePolling';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -8,11 +9,10 @@ import { UtensilsCrossed, Users, History, Info, Clock } from 'lucide-react';
 
 export function TableManagement() {
   const [selectedTableId, setSelectedTableId] = useState(null);
+  const { activeSessionId, roiLayout } = useSystem();
 
-  const { data: tableStatesResp, error, refetch } = usePolling(
-    tableService.getTableStates,
-    3000
-  );
+  const fetchTables = useCallback(() => tableService.getTableStates(activeSessionId), [activeSessionId]);
+  const { data: tableStatesResp, error, refetch } = usePolling(fetchTables, 3000);
 
   const tables = tableStatesResp?.tables || [];
 
@@ -29,7 +29,7 @@ export function TableManagement() {
 
         <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
           <Info className="h-3.5 w-3.5 text-blue-400" />
-          <span>Configured via config/rois.json</span>
+          <span>ROI Config: {roiLayout?.roi_config_path || 'Synced Layout'}</span>
         </div>
       </div>
 
@@ -40,7 +40,7 @@ export function TableManagement() {
         {tables.map((t) => (
           <div
             key={t.table_id}
-            className="rounded-2xl bg-slate-950 border border-slate-800 p-5 shadow-sm hover:border-slate-700 transition-all flex flex-col justify-between"
+            className="ds-card p-5 hover:border-slate-700 transition-all flex flex-col justify-between"
           >
             <div>
               <div className="flex items-start justify-between">

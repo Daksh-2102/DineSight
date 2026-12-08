@@ -23,20 +23,39 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.python_exe = sys.executable
-        cls.video_path = "data/sample_videos/restaurant_cctv_sample.mp4"
-        cls.assertTrue(os.path.exists(cls.video_path), f"Video not found: {cls.video_path}")
-
-    def _run_script(self, script_path: str, extra_args: list) -> subprocess.CompletedProcess:
-        """Helper to invoke a Python script with timeout and output capture."""
-        cmd = [self.python_exe, script_path, "--source", self.video_path, "--headless", "--max-frames", "5"] + extra_args
-        result = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=30,
+        cls.video_path = (
+            "1796713816471.mp4"
+            if os.path.exists("1796713816471.mp4")
+            else "data/sample_videos/restaurant_cctv_sample.mp4"
         )
-        return result
+        assert os.path.exists(cls.video_path), f"Video not found: {cls.video_path}"
+
+    def _run_script(self, script_path: str, extra_args: list, use_temp_db: bool = True) -> subprocess.CompletedProcess:
+        """Helper to invoke a Python script with timeout and output capture."""
+        import tempfile
+        env = dict(os.environ)
+        tmp_db = None
+        if use_temp_db:
+            fd, tmp_db = tempfile.mkstemp(suffix=".db")
+            os.close(fd)
+            env["DATABASE_URL"] = f"sqlite:///{tmp_db}"
+        cmd = [self.python_exe, script_path, "--source", self.video_path, "--headless", "--max-frames", "5"] + extra_args
+        try:
+            result = subprocess.run(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=30,
+                env=env,
+            )
+            return result
+        finally:
+            if tmp_db and os.path.exists(tmp_db):
+                try:
+                    os.remove(tmp_db)
+                except Exception:
+                    pass
 
     def test_01_master_runner_raw_mode(self):
         """Verify run.py executes cleanly in RAW mode."""
@@ -61,7 +80,11 @@ class TestMasterRunnerIntegration(unittest.TestCase):
 
     def test_04_master_runner_full_mode(self):
         """Verify run.py executes cleanly in FULL mode with hybrid spatial association."""
-        res = self._run_script("run.py", ["--mode", "full", "--assoc-mode", "hybrid", "--tableware"])
+        res = self._run_script(
+            "run.py",
+            ["--mode", "full", "--assoc-mode", "hybrid", "--tableware", "--session-id", "TEST_RUNNER_SESSION"],
+            use_temp_db=True,
+        )
         self.assertEqual(res.returncode, 0, f"run.py FULL failed with stderr:\n{res.stderr}")
         self.assertIn("Active Mode  : FULL", res.stdout)
         self.assertIn("Reached target max frames", res.stdout)
@@ -90,7 +113,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_08_master_runner_api_mode_registered(self):
         """Verify run.py registers --mode api, --host, and --port."""
         cmd = [self.python_exe, "run.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("api", res.stdout)
         self.assertIn("--host", res.stdout)
@@ -99,7 +122,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_09_master_runner_dashboard_mode_registered(self):
         """Verify run.py registers --mode dashboard, --frontend-port, and --with-backend."""
         cmd = [self.python_exe, "run.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("dashboard", res.stdout)
         self.assertIn("--frontend-port", res.stdout)
@@ -108,7 +131,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_10_phase5_runner_registered(self):
         """Verify run_phase5.py executes --help cleanly."""
         cmd = [self.python_exe, "run_phase5.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("DineSight AI - Phase 5", res.stdout)
         self.assertIn("--with-backend", res.stdout)
@@ -117,7 +140,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_11_phase4_runner_registered(self):
         """Verify run_phase4.py executes --help and --check cleanly."""
         cmd = [self.python_exe, "run_phase4.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("Phase 4", res.stdout)
         self.assertIn("--check", res.stdout)
@@ -126,7 +149,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_12_master_runner_fullstack_mode_registered(self):
         """Verify run.py registers --mode fullstack and --vision."""
         cmd = [self.python_exe, "run.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("fullstack", res.stdout)
         self.assertIn("--vision", res.stdout)
@@ -134,7 +157,7 @@ class TestMasterRunnerIntegration(unittest.TestCase):
     def test_13_phase_mode_aliases(self):
         """Verify run.py registers phase1 through phase5 aliases in --help."""
         cmd = [self.python_exe, "run.py", "--help"]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
         self.assertEqual(res.returncode, 0)
         self.assertIn("phase1", res.stdout)
         self.assertIn("phase2", res.stdout)

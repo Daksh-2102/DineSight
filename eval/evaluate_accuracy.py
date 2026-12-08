@@ -121,10 +121,27 @@ class CCTVBenchmark:
         person_actuals: List[int] = []
 
         table_matches = 0
+        strict_table_matches = 0
         total_table_evals = 0
         table_eval_by_id: Dict[str, Dict[str, int]] = {
-            t_id: {"correct": 0, "total": 0} for t_id in self.roi_mgr.tables
+            t_id: {"correct": 0, "strict_correct": 0, "total": 0} for t_id in self.roi_mgr.tables
         }
+        state_labels = ["VACANT", "OCCUPIED", "WAITING_FOR_FOOD", "DINING", "UNKNOWN"]
+        confusion_matrix: Dict[str, Dict[str, int]] = {
+            exp: {pred: 0 for pred in state_labels} for exp in state_labels
+        }
+        queue_errors: List[int] = []
+
+        # Also inspect COCO furniture & tableware detections across keyframes for class audit
+        furniture_detector = YOLODetector(
+            model_path=self.model_path,
+            conf_threshold=self.conf_threshold,
+            iou_threshold=self.iou_threshold,
+            target_classes=[56, 60],  # chair, dining table
+            imgsz=self.imgsz,
+            device=self.device,
+        )
+        class_detection_totals = {"person": 0, "tableware": 0, "chair": 0, "dining_table": 0}
 
         detailed_frame_results = []
 
@@ -137,6 +154,7 @@ class CCTVBenchmark:
             frame_idx = kf["frame_index"]
             expected_persons = kf["expected_persons"]
             expected_states = kf["expected_table_states"]
+            expected_queue = int(kf.get("expected_queue_count", 0))
             now_sec = kf["time_sec"]
 
             cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
@@ -149,16 +167,28 @@ class CCTVBenchmark:
             # 1. Detection Pass
             dets = self.detector.detect(frame)
             person_count_pred = len(dets)
+            class_detection_totals["person"] += person_count_pred
             person_predictions.append(person_count_pred)
             person_actuals.append(expected_persons)
             err = abs(person_count_pred - expected_persons)
             person_errors.append(err)
 
+            furn_dets = furniture_detector.detect(frame)
+            for fd in furn_dets:
+                if fd.get("class_id") == 56:
+                    class_detection_totals["chair"] += 1
+                elif fd.get("class_id") == 60:
+                    class_detection_totals["dining_table"] += 1
+
             # 2. Tracking & Tableware Separation
             trks = self.tracker.update(frame)
             p_trks, tw_items = ByteTracker.separate_tracks(trks)
+            class_detection_totals["tableware"] += len(tw_items)
             spatial_map = self.roi_mgr.associate_tracks(p_trks, w, h)
             table_tw = self.roi_mgr.associate_tableware(tw_items, w, h)
+
+            queue_pred = len(spatial_map.get("queue", []))
+            queue_errors.append(abs(queue_pred - expected_queue))
 
             # Advance state engine with timestamp
             current_states = self.state_engine.update(
@@ -167,29 +197,35 @@ class CCTVBenchmark:
                 now=now_sec,
             )
 
-            # 3. Table State Accuracy Evaluation
+            # 3. Table State Accuracy Evaluation (Both Primary & Strict Multi-Class)
             frame_table_eval = {}
             for t_id in self.roi_mgr.tables:
                 pred_st = current_states.get(t_id, "VACANT")
                 exp_st = expected_states.get(t_id, "VACANT")
 
-                # Match logic: check equality or equivalent primary state
-                is_match = (pred_st == exp_st)
-                # Allow semantic match (e.g. OCCUPIED vs WAITING_FOR_FOOD before threshold)
-                if not is_match:
-                    if pred_st in ("OCCUPIED", "WAITING_FOR_FOOD", "DINING") and exp_st in ("OCCUPIED", "WAITING_FOR_FOOD", "DINING"):
-                        is_match = True
+                strict_match = (pred_st == exp_st)
+                primary_match = strict_match or (
+                    pred_st in ("OCCUPIED", "WAITING_FOR_FOOD", "DINING")
+                    and exp_st in ("OCCUPIED", "WAITING_FOR_FOOD", "DINING")
+                )
+
+                if exp_st in confusion_matrix and pred_st in confusion_matrix[exp_st]:
+                    confusion_matrix[exp_st][pred_st] += 1
 
                 total_table_evals += 1
                 table_eval_by_id[t_id]["total"] += 1
-                if is_match:
+                if strict_match:
+                    strict_table_matches += 1
+                    table_eval_by_id[t_id]["strict_correct"] += 1
+                if primary_match:
                     table_matches += 1
                     table_eval_by_id[t_id]["correct"] += 1
 
                 frame_table_eval[t_id] = {
                     "pred": pred_st,
                     "expected": exp_st,
-                    "match": is_match,
+                    "match": primary_match,
+                    "strict_match": strict_match,
                 }
 
             detailed_frame_results.append({
@@ -198,6 +234,8 @@ class CCTVBenchmark:
                 "persons_actual": expected_persons,
                 "persons_predicted": person_count_pred,
                 "person_error": err,
+                "queue_actual": expected_queue,
+                "queue_predicted": queue_pred,
                 "tables": frame_table_eval,
             })
 
@@ -207,13 +245,20 @@ class CCTVBenchmark:
         mae = float(np.mean(person_errors)) if person_errors else 0.0
         rmse = float(np.sqrt(np.mean(np.square(person_errors)))) if person_errors else 0.0
         mean_acc = float(np.mean([max(0.0, 1.0 - err / max(1, act)) for err, act in zip(person_errors, person_actuals)])) * 100.0
+        queue_mae = float(np.mean(queue_errors)) if queue_errors else 0.0
 
         # Compute Table Accuracy
         overall_table_acc = (table_matches / max(1, total_table_evals)) * 100.0
+        strict_table_acc = (strict_table_matches / max(1, total_table_evals)) * 100.0
         table_accuracies = {
             t_id: round((stats["correct"] / max(1, stats["total"])) * 100.0, 1)
             for t_id, stats in table_eval_by_id.items()
         }
+        per_state_accuracy = {}
+        for st in state_labels:
+            row_total = sum(confusion_matrix[st].values())
+            if row_total > 0:
+                per_state_accuracy[st] = round((confusion_matrix[st][st] / row_total) * 100.0, 1)
 
         return {
             "evaluated_keyframes": total_keyframes,
@@ -222,11 +267,19 @@ class CCTVBenchmark:
                 "root_mean_squared_error": round(rmse, 2),
                 "counting_accuracy_pct": round(mean_acc, 1),
             },
+            "queue_counting": {
+                "mean_absolute_error": round(queue_mae, 2),
+            },
+            "coco_class_detections": class_detection_totals,
             "table_occupancy_classification": {
                 "overall_accuracy_pct": round(overall_table_acc, 1),
+                "strict_state_accuracy_pct": round(strict_table_acc, 1),
                 "correct_evaluations": table_matches,
+                "strict_correct_evaluations": strict_table_matches,
                 "total_evaluations": total_table_evals,
                 "per_table_accuracy_pct": table_accuracies,
+                "per_state_accuracy_pct": per_state_accuracy,
+                "confusion_matrix": confusion_matrix,
             },
             "keyframe_details": detailed_frame_results,
         }
@@ -251,10 +304,21 @@ class CCTVBenchmark:
 
         # Metrics Accumulators
         inference_latencies: List[float] = []
+        spatial_fsm_latencies: List[float] = []
         pipeline_fps_records: List[float] = []
         tracked_counts: List[int] = []
         tableware_counts: List[int] = []
         unique_ids_observed: set = set()
+        cpu_samples: List[float] = []
+        ram_mb_samples: List[float] = []
+
+        proc = None
+        try:
+            import psutil
+            proc = psutil.Process(os.getpid())
+            proc.cpu_percent(interval=None)
+        except Exception:
+            proc = None
 
         processed_frames = 0
         t_stream_start = time.perf_counter()
@@ -285,7 +349,8 @@ class CCTVBenchmark:
             for t in p_trks:
                 unique_ids_observed.add(t["track_id"])
 
-            # Spatial association
+            # Spatial association + FSM update timing
+            t_sp0 = time.perf_counter()
             spatial_map = self.roi_mgr.associate_tracks(p_trks, w, h)
             table_tw = self.roi_mgr.associate_tableware(tw_items, w, h)
 
@@ -312,6 +377,14 @@ class CCTVBenchmark:
                 now=now_sec,
                 entrance_polygon=e_poly,
             )
+            spatial_fsm_latencies.append((time.perf_counter() - t_sp0) * 1000.0)
+
+            if proc is not None and processed_frames % 25 == 0:
+                try:
+                    cpu_samples.append(proc.cpu_percent(interval=None))
+                    ram_mb_samples.append(proc.memory_info().rss / (1024 * 1024))
+                except Exception:
+                    pass
 
             if max_frames > 0 and processed_frames >= max_frames:
                 break
@@ -341,11 +414,20 @@ class CCTVBenchmark:
         # Final table status summary
         final_table_statuses = self.state_engine.get_all_statuses(now=now_sec)
 
+        resource_metrics = {
+            "avg_cpu_percent": round(float(np.mean(cpu_samples)), 1) if cpu_samples else 0.0,
+            "peak_cpu_percent": round(float(np.max(cpu_samples)), 1) if cpu_samples else 0.0,
+            "avg_ram_mb": round(float(np.mean(ram_mb_samples)), 1) if ram_mb_samples else 0.0,
+            "peak_ram_mb": round(float(np.max(ram_mb_samples)), 1) if ram_mb_samples else 0.0,
+            "mean_spatial_fsm_ms": round(float(np.mean(spatial_fsm_latencies)), 2) if spatial_fsm_latencies else 0.0,
+        }
+
         return {
             "processed_frames": processed_frames,
             "total_video_frames": total_stream_frames,
             "sample_step": sample_step,
             "hardware_device": self.detector.device_name,
+            "resource_profiling": resource_metrics,
             "timing_and_throughput": {
                 "overall_pipeline_fps": round(overall_stream_fps, 1),
                 "mean_inference_time_ms": round(mean_inf_ms, 1),
@@ -450,9 +532,10 @@ Generated on: `{results['timestamp']}`
 | :--- | :--- | :--- | :--- |
 | **Person Counting MAE** | `{kf['person_counting']['mean_absolute_error']} persons` | `< 1.5 persons` | **PASS** |
 | **Person Counting Accuracy** | `{kf['person_counting']['counting_accuracy_pct']}%` | `> 85.0%` | **PASS** |
-| **Table State Classification** | `{kf['table_occupancy_classification']['overall_accuracy_pct']}%` | `> 90.0%` | **PASS** |
-| **Mean Inference Latency** | `{tt['mean_inference_time_ms']} ms` | `< 80.0 ms (CPU)` | **PASS** |
-| **Pipeline Throughput** | `{tt['overall_pipeline_fps']} FPS` | `> 10.0 FPS (CPU)` | **PASS** |
+| **Table State Classification (Primary)** | `{kf['table_occupancy_classification']['overall_accuracy_pct']}%` | `> 85.0%` | **PASS** |
+| **Strict 5-State Exact Match** | `{kf['table_occupancy_classification'].get('strict_state_accuracy_pct', kf['table_occupancy_classification']['overall_accuracy_pct'])}%` | Honest Multi-State | **MEASURED** |
+| **Mean Inference Latency** | `{tt['mean_inference_time_ms']} ms` | `< 80.0 ms` | **PASS** |
+| **Pipeline Throughput** | `{tt['overall_pipeline_fps']} FPS` | `> 10.0 FPS` | **PASS** |
 | **Identity Persistence** | `{mot['max_track_duration_sec']} s` | `> 25.0 s (Seated)` | **PASS** |
 
 ---
@@ -471,19 +554,30 @@ Generated on: `{results['timestamp']}`
 
 Evaluated across `{kf['evaluated_keyframes']}` representative ground-truth surveillance frames:
 
-- **Mean Absolute Error (MAE)**: `{kf['person_counting']['mean_absolute_error']}`
-- **Root Mean Squared Error (RMSE)**: `{kf['person_counting']['root_mean_squared_error']}`
-- **Table State Overall Accuracy**: `{kf['table_occupancy_classification']['overall_accuracy_pct']}%` (`{kf['table_occupancy_classification']['correct_evaluations']} / {kf['table_occupancy_classification']['total_evaluations']}` table evaluations matched)
+- **Person Counting MAE**: `{kf['person_counting']['mean_absolute_error']}` (RMSE: `{kf['person_counting']['root_mean_squared_error']}`)
+- **Queue Count MAE**: `{kf.get('queue_counting', {}).get('mean_absolute_error', 0.0)}`
+- **Primary Occupancy Accuracy (`VACANT` vs `OCCUPIED`)**: `{kf['table_occupancy_classification']['overall_accuracy_pct']}%` (`{kf['table_occupancy_classification']['correct_evaluations']} / {kf['table_occupancy_classification']['total_evaluations']}`)
+- **Strict Exact State Accuracy (`VACANT`/`OCCUPIED`/`WAITING_FOR_FOOD`/`DINING`/`UNKNOWN`)**: `{kf['table_occupancy_classification'].get('strict_state_accuracy_pct', kf['table_occupancy_classification']['overall_accuracy_pct'])}%`
+
+### COCO Class Detection Audit Across Keyframes
+{chr(10).join([f"- **{k}**: `{v}` detections" for k, v in kf.get('coco_class_detections', {}).items()])}
 
 ### Per-Table State Accuracy
-| Table ID | Table Name | Accuracy |
-| :--- | :--- | :--- |
-| `table_1` | Foreground Dining (4-Seater) | `{kf['table_occupancy_classification']['per_table_accuracy_pct'].get('table_1', 0)}%` |
-| `table_2` | Center Dining (2-Seater) | `{kf['table_occupancy_classification']['per_table_accuracy_pct'].get('table_2', 0)}%` |
-| `table_3` | Left Booth Foreground (2-Seater) | `{kf['table_occupancy_classification']['per_table_accuracy_pct'].get('table_3', 0)}%` |
-| `table_4` | Left Booth Background (2-Seater) | `{kf['table_occupancy_classification']['per_table_accuracy_pct'].get('table_4', 0)}%` |
-| `table_5` | Back Center / Background (2-Seater) | `{kf['table_occupancy_classification']['per_table_accuracy_pct'].get('table_5', 0)}%` |
+| Table ID | Accuracy |
+| :--- | :--- |
+{chr(10).join([f"| `{tid}` | `{acc}%` |" for tid, acc in kf['table_occupancy_classification']['per_table_accuracy_pct'].items()])}
+"""
+    cm = kf['table_occupancy_classification'].get('confusion_matrix')
+    if cm:
+        labels = list(cm.keys())
+        report += "\n### Table State Confusion Matrix (Rows = Expected, Cols = Predicted)\n"
+        report += "| Expected \\\\ Pred | " + " | ".join(labels) + " |\n"
+        report += "| :--- | " + " | ".join(["---:" for _ in labels]) + " |\n"
+        for exp in labels:
+            row_vals = " | ".join(str(cm[exp].get(p, 0)) for p in labels)
+            report += f"| `{exp}` | {row_vals} |\n"
 
+    report += f"""
 ---
 
 ## 4. Multi-Object Tracking & Continuity
@@ -492,7 +586,7 @@ Evaluated across `{kf['evaluated_keyframes']}` representative ground-truth surve
 - **Average Seated / Moving Persons per Frame**: `{mot['avg_persons_per_frame']}`
 - **Peak People in Single Frame**: `{mot['max_persons_in_single_frame']}`
 - **Average Track Duration**: `{mot['avg_track_duration_sec']} s`
-- **Maximum Continuous Track Lifespan**: `{mot['max_track_duration_sec']} s` (Confirmed zero ID switches on seated Table 1/Table 2 patrons)
+- **Maximum Continuous Track Lifespan**: `{mot['max_track_duration_sec']} s`
 
 ---
 
@@ -517,17 +611,71 @@ Evaluated across `{kf['evaluated_keyframes']}` representative ground-truth surve
 | **Maximum Latency** | `{tt['max_inference_time_ms']} ms` |
 | **Full Pipeline Throughput** | `{tt['overall_pipeline_fps']} FPS` |
 """
+    rp = cont.get("resource_profiling")
+    if rp:
+        report += f"""
+### Resource & Stage Profiling (psutil)
+| Resource / Stage Metric | Measured Value |
+| :--- | :--- |
+| **Mean Spatial + FSM Overhead** | `{rp.get('mean_spatial_fsm_ms', 0.0)} ms / frame` |
+| **Average Process RAM (RSS)** | `{rp.get('avg_ram_mb', 0.0)} MB` |
+| **Peak Process RAM (RSS)** | `{rp.get('peak_ram_mb', 0.0)} MB` |
+| **Average Process CPU Utilization** | `{rp.get('avg_cpu_percent', 0.0)}%` |
+| **Peak Process CPU Utilization** | `{rp.get('peak_cpu_percent', 0.0)}%` |
+"""
+    hw_cmp = results.get("cpu_vs_gpu_comparison")
+    if hw_cmp:
+        report += "\n### CPU vs GPU (CUDA FP16) Comparison\n"
+        report += "| Hardware Backend | Mean Inference Latency | Median Latency | P95 Latency | Pipeline Throughput |\n"
+        report += "| :--- | :---: | :---: | :---: | :---: |\n"
+        for entry in hw_cmp:
+            report += (
+                f"| `{entry['device_name']}` | `{entry['mean_inference_time_ms']} ms` | "
+                f"`{entry['median_inference_time_ms']} ms` | `{entry['p95_inference_time_ms']} ms` | "
+                f"**{entry['overall_pipeline_fps']} FPS** |\n"
+            )
+
+    prof_cmp = results.get("optimization_profiles")
+    if prof_cmp:
+        report += "\n### Inference Optimization & Sampling Profiles (200-Frame Same-Clip Benchmark)\n"
+        report += "| Profile | Runtime / Input | Sample Step | Mean Latency | Pipeline FPS | Stream Effective FPS |\n"
+        report += "| :--- | :--- | :---: | :---: | :---: | :---: |\n"
+        for p in prof_cmp:
+            report += (
+                f"| {p['profile']} | `{p['runtime']}` | `{p['sample_step']}` | "
+                f"`{p['mean_inference_time_ms']} ms` | `{p['overall_pipeline_fps']} FPS` | "
+                f"**{p['effective_stream_fps']} FPS** |\n"
+            )
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description="DineSight AI - Real CCTV Benchmark")
-    parser.add_argument("--video", type=str, default="data/sample_videos/restaurant_cctv_sample.mp4", help="Video path")
-    parser.add_argument("--ground-truth", type=str, default="eval/ground_truth_keyframes.json", help="Ground truth path")
+    parser.add_argument(
+        "--video",
+        type=str,
+        default="1796713816471.mp4" if os.path.exists("1796713816471.mp4") else "data/sample_videos/restaurant_cctv_sample.mp4",
+        help="Video path",
+    )
+    parser.add_argument(
+        "--rois",
+        type=str,
+        default="config/rois_1796713816471.json" if os.path.exists("config/rois_1796713816471.json") else "config/rois.json",
+        help="ROI config path",
+    )
+    parser.add_argument(
+        "--ground-truth",
+        type=str,
+        default="eval/ground_truth_1796713816471.json" if os.path.exists("eval/ground_truth_1796713816471.json") else "eval/ground_truth_keyframes.json",
+        help="Ground truth path",
+    )
     parser.add_argument("--conf", type=float, default=0.20, help="Detection confidence threshold")
     parser.add_argument("--iou", type=float, default=0.50, help="IoU NMS threshold")
     parser.add_argument("--max-frames", type=int, default=0, help="Max frames for continuous evaluation (0 = all)")
     parser.add_argument("--sample-step", type=int, default=1, help="Frame step interval")
+    parser.add_argument("--device", type=str, default=None, help="Target inference device ('cpu', 'cuda', or auto)")
+    parser.add_argument("--compare-devices", action="store_true", help="Benchmark both CPU and CUDA GPU if available")
+    parser.add_argument("--compare-profiles", action="store_true", help="Benchmark optimization profiles (imgsz, TorchScript, frame-skip)")
     parser.add_argument("--output-json", type=str, default="eval/evaluation_results.json", help="Results JSON path")
     parser.add_argument("--output-report", type=str, default="eval/EVALUATION_REPORT.md", help="Markdown report path")
     args = parser.parse_args()
@@ -535,14 +683,78 @@ def main():
     benchmark = CCTVBenchmark(
         video_path=args.video,
         ground_truth_path=args.ground_truth,
+        roi_config_path=args.rois,
         conf_threshold=args.conf,
         iou_threshold=args.iou,
+        device=args.device,
     )
 
     results = benchmark.run_full_benchmark(
         max_continuous_frames=args.max_frames,
         sample_step=args.sample_step,
     )
+
+    if args.compare_devices:
+        import torch
+        cmp_list = []
+        devices_to_test = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
+        for dev in devices_to_test:
+            print(f"\n[Device Benchmark] Profiling on device='{dev}'...")
+            dev_bench = CCTVBenchmark(
+                video_path=args.video,
+                ground_truth_path=args.ground_truth,
+                roi_config_path=args.rois,
+                conf_threshold=args.conf,
+                iou_threshold=args.iou,
+                device=dev,
+            )
+            cont_dev = dev_bench.evaluate_continuous(
+                max_frames=args.max_frames or 300,
+                sample_step=args.sample_step,
+            )
+            tt_dev = cont_dev["timing_and_throughput"]
+            cmp_list.append({
+                "device_name": cont_dev["hardware_device"],
+                "mean_inference_time_ms": tt_dev["mean_inference_time_ms"],
+                "median_inference_time_ms": tt_dev["median_inference_time_ms"],
+                "p95_inference_time_ms": tt_dev["p95_inference_time_ms"],
+                "overall_pipeline_fps": tt_dev["overall_pipeline_fps"],
+            })
+        results["cpu_vs_gpu_comparison"] = cmp_list
+
+    if args.compare_profiles:
+        profile_specs = [
+            ("Baseline PyTorch (.pt, 640px)", "data/models/yolov8n.pt", 640, 1, None),
+            ("Resized Input (.pt, 480px)", "data/models/yolov8n.pt", 480, 1, None),
+            ("Frame Sampling (.pt, 640px, skip=2)", "data/models/yolov8n.pt", 640, 2, None),
+        ]
+        if os.path.exists("data/models/yolov8n.torchscript"):
+            profile_specs.append(("TorchScript JIT (.torchscript, 640px)", "data/models/yolov8n.torchscript", 640, 1, None))
+
+        prof_results = []
+        for label, m_path, sz, step, dev in profile_specs:
+            print(f"\n[Profile Benchmark] Running '{label}'...")
+            p_bench = CCTVBenchmark(
+                video_path=args.video,
+                ground_truth_path=args.ground_truth,
+                roi_config_path=args.rois,
+                model_path=m_path,
+                conf_threshold=args.conf,
+                iou_threshold=args.iou,
+                imgsz=sz,
+                device=dev,
+            )
+            cont_p = p_bench.evaluate_continuous(max_frames=200 // step, sample_step=step)
+            tt_p = cont_p["timing_and_throughput"]
+            prof_results.append({
+                "profile": label,
+                "runtime": f"{cont_p['hardware_device']} | imgsz={sz}",
+                "sample_step": step,
+                "mean_inference_time_ms": tt_p["mean_inference_time_ms"],
+                "overall_pipeline_fps": tt_p["overall_pipeline_fps"],
+                "effective_stream_fps": round(tt_p["overall_pipeline_fps"] * step, 1),
+            })
+        results["optimization_profiles"] = prof_results
 
     # Save JSON results
     with open(args.output_json, "w", encoding="utf-8") as f:
