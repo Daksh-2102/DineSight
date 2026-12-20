@@ -12,6 +12,8 @@ import {
   Eye,
   ShieldCheck,
   X,
+  BrainCircuit,
+  Layers,
 } from 'lucide-react';
 
 const navItems = [
@@ -21,6 +23,8 @@ const navItems = [
   { path: '/queue', label: 'Queue Monitoring', icon: Users },
   { path: '/tables', label: 'Table Management', icon: UtensilsCrossed },
   { path: '/analytics', label: 'Analytics & Reports', icon: BarChart3 },
+  { path: '/intelligence', label: 'Scene Intelligence', icon: BrainCircuit },
+  { path: '/batch', label: 'Batch Evaluation', icon: Layers },
   { path: '/alerts', label: 'Operational Alerts', icon: Bell },
   { path: '/settings', label: 'System Settings', icon: Settings },
 ];

@@ -1,0 +1,17 @@
+# DineSight AI - Phase 1 Custom Object & Role Detection Dataset Configuration
+# Matches ANNOTATION_GUIDELINES.md taxonomy. Complete-video split only (no leakage).
+
+path: ../frames
+train: train/images
+val: validation/images
+test: test/images
+
+nc: 7
+names:
+  0: customer
+  1: waiter
+  2: manager
+  3: dining_table
+  4: chair
+  5: tray
+  6: food

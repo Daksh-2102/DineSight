@@ -1,0 +1,109 @@
+{
+  "verified_evaluation": {
+    "total_csv_rows": 183,
+    "verified_samples": 0,
+    "status": "BLOCKED_NO_VERIFIED_LABELS",
+    "message": "0 manually verified crops found; precision/recall/F1 withheld until annotators mark label_status=VERIFIED.",
+    "metrics": null
+  },
+  "backbone_latency_benchmark": [
+    {
+      "backbone": "mobilenet_v3_small",
+      "device": "cpu",
+      "parameters_millions": 1.52,
+      "mean_crop_latency_ms": 19.73,
+      "p95_crop_latency_ms": 21.07,
+      "throughput_crops_per_sec": 50.7
+    },
+    {
+      "backbone": "mobilenet_v3_large",
+      "device": "cpu",
+      "parameters_millions": 4.21,
+      "mean_crop_latency_ms": 39.29,
+      "p95_crop_latency_ms": 44.16,
+      "throughput_crops_per_sec": 25.5
+    },
+    {
+      "backbone": "efficientnet_b0",
+      "device": "cpu",
+      "parameters_millions": 4.01,
+      "mean_crop_latency_ms": 50.98,
+      "p95_crop_latency_ms": 54.16,
+      "throughput_crops_per_sec": 19.6
+    }
+  ],
+  "heuristic_track_consistency_baseline": [
+    {
+      "video_id": "cctv1",
+      "split": "train",
+      "mode": "multi_cue_pretraining_baseline",
+      "frames_evaluated": 24,
+      "unique_tracks": 20,
+      "customer_count": 8,
+      "waiter_count": 0,
+      "manager_count": 0,
+      "unknown_count": 12,
+      "unknown_rate": 0.6,
+      "mean_track_consistency": 0.9056,
+      "total_track_switches": 12,
+      "mean_role_confidence": 0.6618,
+      "mean_det_confidence": 0.4697,
+      "processing_time_sec": 7.401,
+      "effective_fps": 3.24
+    },
+    {
+      "video_id": "ccvt7",
+      "split": "train",
+      "mode": "multi_cue_pretraining_baseline",
+      "frames_evaluated": 24,
+      "unique_tracks": 28,
+      "customer_count": 9,
+      "waiter_count": 1,
+      "manager_count": 0,
+      "unknown_count": 18,
+      "unknown_rate": 0.6429,
+      "mean_track_consistency": 0.9479,
+      "total_track_switches": 5,
+      "mean_role_confidence": 0.6493,
+      "mean_det_confidence": 0.5244,
+      "processing_time_sec": 5.807,
+      "effective_fps": 4.13
+    },
+    {
+      "video_id": "ccvt8",
+      "split": "train",
+      "mode": "multi_cue_pretraining_baseline",
+      "frames_evaluated": 24,
+      "unique_tracks": 49,
+      "customer_count": 14,
+      "waiter_count": 0,
+      "manager_count": 0,
+      "unknown_count": 35,
+      "unknown_rate": 0.7143,
+      "mean_track_consistency": 0.9602,
+      "total_track_switches": 8,
+      "mean_role_confidence": 0.6821,
+      "mean_det_confidence": 0.5119,
+      "processing_time_sec": 5.795,
+      "effective_fps": 4.14
+    },
+    {
+      "video_id": "ccvt9",
+      "split": "validation",
+      "mode": "multi_cue_pretraining_baseline",
+      "frames_evaluated": 24,
+      "unique_tracks": 29,
+      "customer_count": 17,
+      "waiter_count": 0,
+      "manager_count": 0,
+      "unknown_count": 12,
+      "unknown_rate": 0.4138,
+      "mean_track_consistency": 0.9473,
+      "total_track_switches": 11,
+      "mean_role_confidence": 0.6971,
+      "mean_det_confidence": 0.5569,
+      "processing_time_sec": 4.84,
+      "effective_fps": 4.96
+    }
+  ]
+}

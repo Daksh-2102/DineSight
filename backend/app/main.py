@@ -21,6 +21,7 @@ from backend.app.api.routes import (
     auth_router,
     events_router,
     health_router,
+    intelligence_router,
     queue_router,
     sessions_router,
     tables_router,
@@ -132,6 +133,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(alerts_router, prefix="/api")
 app.include_router(tables_router, prefix="/api")
 app.include_router(events_router, prefix="/api")
+app.include_router(intelligence_router, prefix="/api")
 app.include_router(queue_router, prefix="/api")
 app.include_router(sessions_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")

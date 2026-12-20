@@ -1,0 +1,150 @@
+{
+  "note": "Draft YOLO labels are unverified starter boxes from COCO yolov8n.pt; review and re-label customer/waiter/manager/dining_table/tray in CVAT or Roboflow before Phase F training.",
+  "dataset_yaml": "dataset/annotations/dinesight_phase1.yaml",
+  "split_totals": {
+    "train": {
+      "videos": 5,
+      "images": 66,
+      "draft_boxes": 673
+    },
+    "validation": {
+      "videos": 3,
+      "images": 36,
+      "draft_boxes": 332
+    },
+    "test": {
+      "videos": 3,
+      "images": 42,
+      "draft_boxes": 283
+    }
+  },
+  "videos": [
+    {
+      "video_id": "cctv1",
+      "venue_group": "venue_lobby_dining_01",
+      "split": "train",
+      "status": "EXTRACTED",
+      "extracted_images": 18,
+      "draft_unverified_boxes": 110,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt2",
+      "venue_group": "venue_cafe_bar_02",
+      "split": "test",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 92,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt3",
+      "venue_group": "venue_fine_dining_03",
+      "split": "validation",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 91,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt4",
+      "venue_group": "venue_food_hall_04",
+      "split": "train",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 84,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt5",
+      "venue_group": "venue_patio_05",
+      "split": "validation",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 55,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt6",
+      "venue_group": "venue_boardwalk_qsr_06",
+      "split": "test",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 24,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt7",
+      "venue_group": "venue_resort_terrace_07",
+      "split": "train",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 210,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt8",
+      "venue_group": "venue_resort_terrace_07",
+      "split": "train",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 201,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt9",
+      "venue_group": "venue_resort_terrace_07",
+      "split": "validation",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 186,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ccvt10",
+      "venue_group": "venue_modern_bistro_08",
+      "split": "train",
+      "status": "EXTRACTED",
+      "extracted_images": 12,
+      "draft_unverified_boxes": 68,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "ref_cctv_1796713816471",
+      "venue_group": "venue_cafe_corner_09",
+      "split": "test",
+      "status": "EXTRACTED",
+      "extracted_images": 18,
+      "draft_unverified_boxes": 167,
+      "annotation_review_status": "DRAFT_NEEDS_HUMAN_VERIFICATION"
+    },
+    {
+      "video_id": "non_restaurant_office_01",
+      "split": "train",
+      "status": "SKIPPED_MISSING_FILE",
+      "extracted_images": 0,
+      "draft_boxes": 0
+    },
+    {
+      "video_id": "non_restaurant_shopping_01",
+      "split": "train",
+      "status": "SKIPPED_MISSING_FILE",
+      "extracted_images": 0,
+      "draft_boxes": 0
+    },
+    {
+      "video_id": "non_restaurant_waiting_room_01",
+      "split": "validation",
+      "status": "SKIPPED_MISSING_FILE",
+      "extracted_images": 0,
+      "draft_boxes": 0
+    },
+    {
+      "video_id": "non_restaurant_public_indoor_01",
+      "split": "test",
+      "status": "SKIPPED_MISSING_FILE",
+      "extracted_images": 0,
+      "draft_boxes": 0
+    }
+  ]
+}

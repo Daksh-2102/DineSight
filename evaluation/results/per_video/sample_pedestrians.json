@@ -1,0 +1,554 @@
+{
+  "video_id": "sample_pedestrians",
+  "file_path": "data/sample_videos/pedestrians_surveillance.mp4",
+  "split": "test",
+  "ground_truth_scene": "NON_RESTAURANT",
+  "ground_truth_occupancy": "NOT_APPLICABLE",
+  "labels_verified": false,
+  "status": "COMPLETED",
+  "error": null,
+  "hardware": "CPU",
+  "bypass_scene_gate": false,
+  "metadata": {
+    "width": 768,
+    "height": 576,
+    "fps": 10.0,
+    "frame_count": 795,
+    "duration_sec": 79.5
+  },
+  "scene_classification": {
+    "video_path": "data/sample_videos/pedestrians_surveillance.mp4",
+    "label": "NON_RESTAURANT",
+    "confidence": 0.9588,
+    "consistency": 0.875,
+    "p_restaurant_mean": 0.0412,
+    "p_non_restaurant_mean": 0.9588,
+    "sampled_frames_evaluated": 16,
+    "duplicates_skipped": 0,
+    "total_video_frames": 795,
+    "video_duration_sec": 79.5,
+    "backbone": "efficientnet_b0",
+    "inference_mode": "imagenet_semantic_baseline",
+    "uncertain_reason": null,
+    "processing_time_sec": 1.711,
+    "frame_predictions": [
+      {
+        "frame_index": 0,
+        "timestamp_sec": 0.0,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9773,
+        "p_restaurant": 0.0227,
+        "p_non_restaurant": 0.9773,
+        "raw_signal": 0.1029,
+        "top_clues": [
+          [
+            "unicycle",
+            0.141
+          ],
+          [
+            "tripod",
+            0.104
+          ],
+          [
+            "pole",
+            0.049
+          ],
+          [
+            "traffic light",
+            0.031
+          ],
+          [
+            "mobile home",
+            0.029
+          ]
+        ]
+      },
+      {
+        "frame_index": 25,
+        "timestamp_sec": 2.5,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9305,
+        "p_restaurant": 0.0694,
+        "p_non_restaurant": 0.9305,
+        "raw_signal": 0.0337,
+        "top_clues": [
+          [
+            "unicycle",
+            0.359
+          ],
+          [
+            "tripod",
+            0.107
+          ],
+          [
+            "crutch",
+            0.084
+          ],
+          [
+            "bicycle-built-for-two",
+            0.023
+          ],
+          [
+            "alp",
+            0.019
+          ]
+        ]
+      },
+      {
+        "frame_index": 51,
+        "timestamp_sec": 5.1,
+        "label": "UNCERTAIN",
+        "confidence": 0.9576,
+        "p_restaurant": 0.0424,
+        "p_non_restaurant": 0.9576,
+        "raw_signal": 0.0226,
+        "top_clues": [
+          [
+            "crutch",
+            0.478
+          ],
+          [
+            "unicycle",
+            0.111
+          ],
+          [
+            "tripod",
+            0.05
+          ],
+          [
+            "pole",
+            0.033
+          ],
+          [
+            "croquet ball",
+            0.017
+          ]
+        ]
+      },
+      {
+        "frame_index": 76,
+        "timestamp_sec": 7.6,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9673,
+        "p_restaurant": 0.0327,
+        "p_non_restaurant": 0.9673,
+        "raw_signal": 0.0798,
+        "top_clues": [
+          [
+            "unicycle",
+            0.128
+          ],
+          [
+            "crutch",
+            0.097
+          ],
+          [
+            "pole",
+            0.063
+          ],
+          [
+            "tripod",
+            0.043
+          ],
+          [
+            "shopping cart",
+            0.04
+          ]
+        ]
+      },
+      {
+        "frame_index": 102,
+        "timestamp_sec": 10.2,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9308,
+        "p_restaurant": 0.0692,
+        "p_non_restaurant": 0.9308,
+        "raw_signal": 0.0407,
+        "top_clues": [
+          [
+            "crutch",
+            0.116
+          ],
+          [
+            "tripod",
+            0.114
+          ],
+          [
+            "unicycle",
+            0.104
+          ],
+          [
+            "pole",
+            0.048
+          ],
+          [
+            "alp",
+            0.042
+          ]
+        ]
+      },
+      {
+        "frame_index": 128,
+        "timestamp_sec": 12.8,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.97,
+        "p_restaurant": 0.03,
+        "p_non_restaurant": 0.97,
+        "raw_signal": 0.0647,
+        "top_clues": [
+          [
+            "unicycle",
+            0.149
+          ],
+          [
+            "pole",
+            0.112
+          ],
+          [
+            "crutch",
+            0.096
+          ],
+          [
+            "tripod",
+            0.061
+          ],
+          [
+            "golfcart",
+            0.029
+          ]
+        ]
+      },
+      {
+        "frame_index": 153,
+        "timestamp_sec": 15.3,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9476,
+        "p_restaurant": 0.0524,
+        "p_non_restaurant": 0.9476,
+        "raw_signal": 0.04,
+        "top_clues": [
+          [
+            "unicycle",
+            0.363
+          ],
+          [
+            "bicycle-built-for-two",
+            0.065
+          ],
+          [
+            "tripod",
+            0.063
+          ],
+          [
+            "crutch",
+            0.043
+          ],
+          [
+            "tricycle",
+            0.027
+          ]
+        ]
+      },
+      {
+        "frame_index": 179,
+        "timestamp_sec": 17.9,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9495,
+        "p_restaurant": 0.0505,
+        "p_non_restaurant": 0.9495,
+        "raw_signal": 0.0271,
+        "top_clues": [
+          [
+            "unicycle",
+            0.195
+          ],
+          [
+            "crutch",
+            0.075
+          ],
+          [
+            "tripod",
+            0.056
+          ],
+          [
+            "breakwater",
+            0.04
+          ],
+          [
+            "alp",
+            0.038
+          ]
+        ]
+      },
+      {
+        "frame_index": 204,
+        "timestamp_sec": 20.4,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9492,
+        "p_restaurant": 0.0508,
+        "p_non_restaurant": 0.9492,
+        "raw_signal": 0.0462,
+        "top_clues": [
+          [
+            "pole",
+            0.212
+          ],
+          [
+            "unicycle",
+            0.131
+          ],
+          [
+            "maypole",
+            0.052
+          ],
+          [
+            "croquet ball",
+            0.039
+          ],
+          [
+            "tripod",
+            0.038
+          ]
+        ]
+      },
+      {
+        "frame_index": 230,
+        "timestamp_sec": 23.0,
+        "label": "UNCERTAIN",
+        "confidence": 0.9575,
+        "p_restaurant": 0.0424,
+        "p_non_restaurant": 0.9575,
+        "raw_signal": 0.0222,
+        "top_clues": [
+          [
+            "tripod",
+            0.319
+          ],
+          [
+            "crutch",
+            0.306
+          ],
+          [
+            "unicycle",
+            0.041
+          ],
+          [
+            "maypole",
+            0.033
+          ],
+          [
+            "pole",
+            0.031
+          ]
+        ]
+      },
+      {
+        "frame_index": 256,
+        "timestamp_sec": 25.6,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9467,
+        "p_restaurant": 0.0533,
+        "p_non_restaurant": 0.9467,
+        "raw_signal": 0.0333,
+        "top_clues": [
+          [
+            "tripod",
+            0.136
+          ],
+          [
+            "crutch",
+            0.106
+          ],
+          [
+            "pole",
+            0.078
+          ],
+          [
+            "maypole",
+            0.064
+          ],
+          [
+            "unicycle",
+            0.056
+          ]
+        ]
+      },
+      {
+        "frame_index": 281,
+        "timestamp_sec": 28.1,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9789,
+        "p_restaurant": 0.0211,
+        "p_non_restaurant": 0.9789,
+        "raw_signal": 0.0781,
+        "top_clues": [
+          [
+            "pole",
+            0.236
+          ],
+          [
+            "tripod",
+            0.13
+          ],
+          [
+            "maypole",
+            0.062
+          ],
+          [
+            "traffic light",
+            0.06
+          ],
+          [
+            "unicycle",
+            0.056
+          ]
+        ]
+      },
+      {
+        "frame_index": 307,
+        "timestamp_sec": 30.7,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9642,
+        "p_restaurant": 0.0358,
+        "p_non_restaurant": 0.9642,
+        "raw_signal": 0.0429,
+        "top_clues": [
+          [
+            "pole",
+            0.216
+          ],
+          [
+            "tripod",
+            0.123
+          ],
+          [
+            "unicycle",
+            0.094
+          ],
+          [
+            "sundial",
+            0.059
+          ],
+          [
+            "crutch",
+            0.037
+          ]
+        ]
+      },
+      {
+        "frame_index": 332,
+        "timestamp_sec": 33.2,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9782,
+        "p_restaurant": 0.0218,
+        "p_non_restaurant": 0.9782,
+        "raw_signal": 0.0989,
+        "top_clues": [
+          [
+            "crutch",
+            0.09
+          ],
+          [
+            "shopping cart",
+            0.077
+          ],
+          [
+            "sundial",
+            0.077
+          ],
+          [
+            "pole",
+            0.063
+          ],
+          [
+            "unicycle",
+            0.062
+          ]
+        ]
+      },
+      {
+        "frame_index": 358,
+        "timestamp_sec": 35.8,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9716,
+        "p_restaurant": 0.0284,
+        "p_non_restaurant": 0.9716,
+        "raw_signal": 0.0521,
+        "top_clues": [
+          [
+            "unicycle",
+            0.246
+          ],
+          [
+            "crutch",
+            0.084
+          ],
+          [
+            "tripod",
+            0.054
+          ],
+          [
+            "pole",
+            0.051
+          ],
+          [
+            "maypole",
+            0.024
+          ]
+        ]
+      },
+      {
+        "frame_index": 384,
+        "timestamp_sec": 38.4,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9643,
+        "p_restaurant": 0.0357,
+        "p_non_restaurant": 0.9643,
+        "raw_signal": 0.0365,
+        "top_clues": [
+          [
+            "pole",
+            0.222
+          ],
+          [
+            "tripod",
+            0.138
+          ],
+          [
+            "sundial",
+            0.094
+          ],
+          [
+            "unicycle",
+            0.084
+          ],
+          [
+            "croquet ball",
+            0.062
+          ]
+        ]
+      }
+    ]
+  },
+  "occupancy_classification": {
+    "label": "NOT_APPLICABLE",
+    "confidence": 0.9588,
+    "skipped_reason": "Scene gate returned NON_RESTAURANT (strict hierarchy)."
+  },
+  "tracking_and_roles": {
+    "processed_frames": 10,
+    "segment_start_frame": 392,
+    "processing_fps": 177.5,
+    "inference_time_sec": 0.056,
+    "unique_person_tracks": 0,
+    "customer_count": 0,
+    "waiter_count": 0,
+    "manager_count": 0,
+    "unknown_count": 0,
+    "tableware_mean_count": 0.0,
+    "mean_track_consistency": 0.0,
+    "annotated_video_path": "evaluation/results\\annotated_videos\\sample_pedestrians_annotated.mp4",
+    "track_summaries": []
+  },
+  "total_processing_time_sec": 2.477
+}

@@ -1,0 +1,42 @@
+{
+  "workflow_note": "Crops are strictly UNVERIFIED (no heuristic auto-labeling). Human reviewer must fill `manual_role_label` with CUSTOMER, WAITER, MANAGER, or UNKNOWN and set `label_status=VERIFIED`.",
+  "total_crops_extracted": 183,
+  "verified_crops_count": 0,
+  "ready_for_custom_training": false,
+  "manager_examples_note": "Insufficient verified MANAGER examples in current 4 clips; leave MANAGER slots empty or collect dedicated floor-manager clips rather than fabricating.",
+  "labeling_csv": "dataset/role_crops/role_labeling_sheet.csv",
+  "videos": [
+    {
+      "video_id": "cctv1",
+      "split": "train",
+      "status": "EXTRACTED",
+      "crops_extracted": 39,
+      "verified_crops": 0,
+      "contact_sheet": "dataset/role_crops/contact_sheet_cctv1.jpg"
+    },
+    {
+      "video_id": "ccvt7",
+      "split": "train",
+      "status": "EXTRACTED",
+      "crops_extracted": 48,
+      "verified_crops": 0,
+      "contact_sheet": "dataset/role_crops/contact_sheet_ccvt7.jpg"
+    },
+    {
+      "video_id": "ccvt8",
+      "split": "train",
+      "status": "EXTRACTED",
+      "crops_extracted": 48,
+      "verified_crops": 0,
+      "contact_sheet": "dataset/role_crops/contact_sheet_ccvt8.jpg"
+    },
+    {
+      "video_id": "ccvt9",
+      "split": "validation",
+      "status": "EXTRACTED",
+      "crops_extracted": 48,
+      "verified_crops": 0,
+      "contact_sheet": "dataset/role_crops/contact_sheet_ccvt9.jpg"
+    }
+  ]
+}

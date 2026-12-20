@@ -358,3 +358,28 @@ python run_phase5.py --build
 cd frontend
 npm run build
 ```
+
+---
+
+## Phase 1 Extension: Restaurant Scene Understanding, Occupancy & Role Classification
+
+DineSight now includes a modular hierarchical **Restaurant Intelligence** extension alongside the operational analytics pipeline:
+
+1. **Step 1 — Scene Classification (`RESTAURANT | NON_RESTAURANT | UNCERTAIN`):** [backend/app/core/intelligence/scene_classifier.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/intelligence/scene_classifier.py)
+2. **Step 2 — Occupancy Classification (`EMPTY | NON_EMPTY | UNCERTAIN | NOT_APPLICABLE`):** [backend/app/core/intelligence/occupancy_classifier.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/intelligence/occupancy_classifier.py)
+3. **Step 3/4 — Role Classification (`CUSTOMER | WAITER | MANAGER | UNKNOWN`):** [backend/app/core/intelligence/role_classifier.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/intelligence/role_classifier.py)
+4. **Split-Isolated Dataset & Training Scaffolding:** [dataset/validate_manifest.py](file:///c:/Users/HP/Documents/Super30/DineSight/dataset/validate_manifest.py), [dataset/prepare_phase_e_dataset.py](file:///c:/Users/HP/Documents/Super30/DineSight/dataset/prepare_phase_e_dataset.py), and `models/train_*.py`
+5. **Single-Command Batch Evaluation & Dashboard Views:** [evaluation/batch_evaluate.py](file:///c:/Users/HP/Documents/Super30/DineSight/evaluation/batch_evaluate.py) plus `/intelligence` (**Scene Intelligence**) and `/batch` (**Batch Evaluation**) in React (`166 / 166` tests passing).
+
+```powershell
+# Validate dataset manifest & split isolation
+.\.venv\Scripts\python.exe dataset/validate_manifest.py
+
+# Run single-command sequential batch evaluation across all manifest videos
+.\.venv\Scripts\python.exe evaluation/batch_evaluate.py --manifest dataset/manifests/videos.json --output evaluation/results --max-annotated-frames 40
+
+# Run full test suite (166 tests)
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+```
+
+See [PHASE1_IMPLEMENTATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE1_IMPLEMENTATION_REPORT.md), [PHASE1_EVALUATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE1_EVALUATION_REPORT.md), [DATASET_DOCUMENTATION.md](file:///c:/Users/HP/Documents/Super30/DineSight/DATASET_DOCUMENTATION.md), and [ANNOTATION_GUIDELINES.md](file:///c:/Users/HP/Documents/Super30/DineSight/ANNOTATION_GUIDELINES.md) for complete documentation.

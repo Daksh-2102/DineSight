@@ -1,0 +1,16 @@
+video_id,status,split,labels_verified,ground_truth_scene,pred_scene,scene_confidence,ground_truth_occupancy,pred_occupancy,unique_person_tracks,customer_count,waiter_count,manager_count,unknown_count,processing_fps,total_processing_time_sec,annotated_video_path,error
+cctv1,COMPLETED,train,False,RESTAURANT,NON_RESTAURANT,0.8072,NON_EMPTY,NOT_APPLICABLE,0,0,0,0,0,93.79,7.299,evaluation/results\annotated_videos\cctv1_annotated.mp4,
+ccvt2,COMPLETED,test,False,RESTAURANT,NON_RESTAURANT,0.8536,NON_EMPTY,NOT_APPLICABLE,0,0,0,0,0,89.29,4.294,evaluation/results\annotated_videos\ccvt2_annotated.mp4,
+ccvt3,COMPLETED,validation,False,RESTAURANT,RESTAURANT,0.9946,EMPTY,EMPTY,0,0,0,0,0,91.42,5.874,evaluation/results\annotated_videos\ccvt3_annotated.mp4,
+ccvt4,COMPLETED,train,False,RESTAURANT,UNCERTAIN,0.5961,EMPTY,UNCERTAIN,0,0,0,0,0,314.09,1.601,evaluation/results\annotated_videos\ccvt4_annotated.mp4,
+ccvt5,COMPLETED,validation,False,RESTAURANT,RESTAURANT,0.9032,NON_EMPTY,EMPTY,0,0,0,0,0,116.04,6.557,evaluation/results\annotated_videos\ccvt5_annotated.mp4,
+ccvt6,COMPLETED,test,False,RESTAURANT,NON_RESTAURANT,0.9274,EMPTY,NOT_APPLICABLE,0,0,0,0,0,79.16,3.696,evaluation/results\annotated_videos\ccvt6_annotated.mp4,
+ccvt7,COMPLETED,train,False,RESTAURANT,RESTAURANT,0.9634,NON_EMPTY,NON_EMPTY,10,6,0,0,4,4.84,15.868,evaluation/results\annotated_videos\ccvt7_annotated.mp4,
+ccvt8,COMPLETED,train,False,RESTAURANT,RESTAURANT,0.9572,NON_EMPTY,NON_EMPTY,18,3,1,0,14,4.81,14.186,evaluation/results\annotated_videos\ccvt8_annotated.mp4,
+ccvt9,COMPLETED,validation,False,RESTAURANT,RESTAURANT,0.9767,NON_EMPTY,NON_EMPTY,12,4,0,0,8,5.03,15.729,evaluation/results\annotated_videos\ccvt9_annotated.mp4,
+ccvt10,COMPLETED,train,False,RESTAURANT,RESTAURANT,0.9097,EMPTY,EMPTY,0,0,0,0,0,181.42,7.259,evaluation/results\annotated_videos\ccvt10_annotated.mp4,
+ref_cctv_1796713816471,COMPLETED,test,True,RESTAURANT,NON_RESTAURANT,0.9344,NON_EMPTY,NOT_APPLICABLE,0,0,0,0,0,45.83,8.437,evaluation/results\annotated_videos\ref_cctv_1796713816471_annotated.mp4,
+non_restaurant_office_01,MISSING_FILE,train,False,NON_RESTAURANT,,,NOT_APPLICABLE,,0,0,0,0,0,0.0,0.001,,Video file missing: dataset/videos/non_restaurant/office_01.mp4
+non_restaurant_shopping_01,MISSING_FILE,train,False,NON_RESTAURANT,,,NOT_APPLICABLE,,0,0,0,0,0,0.0,0.0,,Video file missing: dataset/videos/non_restaurant/shopping_01.mp4
+non_restaurant_waiting_room_01,MISSING_FILE,validation,False,NON_RESTAURANT,,,NOT_APPLICABLE,,0,0,0,0,0,0.0,0.0,,Video file missing: dataset/videos/non_restaurant/waiting_room_01.mp4
+non_restaurant_public_indoor_01,MISSING_FILE,test,False,NON_RESTAURANT,,,NOT_APPLICABLE,,0,0,0,0,0,0.0,0.0,,Video file missing: dataset/videos/non_restaurant/public_indoor_01.mp4

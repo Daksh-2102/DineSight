@@ -1,0 +1,12 @@
+{
+  "video_id": "non_restaurant_shopping_01",
+  "file_path": "dataset/videos/non_restaurant/shopping_01.mp4",
+  "split": "train",
+  "ground_truth_scene": "NON_RESTAURANT",
+  "ground_truth_occupancy": "NOT_APPLICABLE",
+  "labels_verified": false,
+  "status": "MISSING_FILE",
+  "error": "Video file missing: dataset/videos/non_restaurant/shopping_01.mp4",
+  "hardware": "CPU",
+  "total_processing_time_sec": 0.0
+}

@@ -1,0 +1,468 @@
+{
+  "manifest_version": "1.0",
+  "project": "DineSight AI — Phase 1: Scene Understanding, Occupancy & Role Classification",
+  "created_at": "2026-12-19",
+  "split_policy": "complete_video_with_venue_grouping",
+  "readiness_summary": {
+    "uploaded_restaurant_videos": 10,
+    "missing_non_restaurant_slots": 4,
+    "reference_repo_videos": 2,
+    "manually_verified_ground_truth_videos": 0,
+    "role_annotations_ready": false,
+    "custom_training_ready": false,
+    "blocking_items": [
+      "Manual verification of all provisional scene, occupancy, and role labels",
+      "Supply 4 non-restaurant indoor MP4 videos (office, shopping area, waiting room, other indoor public space)",
+      "Bounding-box and role annotation for CUSTOMER, WAITER, MANAGER (priority: ccvt7, ccvt8, ccvt9, cctv1)",
+      "Collection of genuine MANAGER role examples (currently absent/unverified across the 10 clips)"
+    ]
+  },
+  "videos": [
+    {
+      "video_id": "cctv1",
+      "filename": "cctv1.mp4",
+      "file_path": "cctv1.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_lobby_dining_01",
+      "duration_seconds": 594.43,
+      "resolution": [1280, 720],
+      "fps": 29.97,
+      "frame_count": 17815,
+      "codec": "h264",
+      "file_size_mb": 85.55,
+      "license_source_notes": "User-supplied MP4 (KCOY/KEYT/KKFX broadcast overlay, timestamp 2017-01-20). Keep original unchanged.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "0 YOLO detections at frame 0; 9 at midpoint; 5 near end — contains transition/lobby activity.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": true,
+          "manager": "UNCERTAIN_NEEDS_REVIEW"
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "HIGH_SECONDARY_ROLE_AND_OCCUPANCY",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt2",
+      "filename": "ccvt2.mp4",
+      "file_path": "ccvt2.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_cafe_bar_02",
+      "duration_seconds": 14.96,
+      "resolution": [1280, 720],
+      "fps": 24.0,
+      "frame_count": 359,
+      "codec": "h264",
+      "file_size_mb": 4.83,
+      "license_source_notes": "User-supplied overhead cafe/bar aisle clip (note original spelling ccvt2.mp4).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "2 seated customers visible at table + bar counter in background; 4/2/6 person detections across start/mid/end.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "test",
+      "annotation_priority": "MEDIUM_UNSEEN_TEST_VENUE",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt3",
+      "filename": "ccvt3.mp4",
+      "file_path": "ccvt3.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_fine_dining_03",
+      "duration_seconds": 10.12,
+      "resolution": [1280, 720],
+      "fps": 25.0,
+      "frame_count": 253,
+      "codec": "h264",
+      "file_size_mb": 3.07,
+      "license_source_notes": "User-supplied empty white-tablecloth dining room clip.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "EMPTY",
+        "occupancy_temporal_notes": "0 people visible across start/mid/end frames; dressed dining tables and chairs.",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "validation",
+      "annotation_priority": "LOW_EMPTY_BASELINE",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt4",
+      "filename": "ccvt4.mp4",
+      "file_path": "ccvt4.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_food_hall_04",
+      "duration_seconds": 8.09,
+      "resolution": [596, 336],
+      "fps": 23.976,
+      "frame_count": 194,
+      "codec": "h264",
+      "file_size_mb": 0.91,
+      "license_source_notes": "User-supplied low-res stock preview (Shutterstock watermark visible).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "EMPTY",
+        "occupancy_temporal_notes": "0 people visible across start/mid/end; wooden tables and stools.",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "LOW_EMPTY_BASELINE",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt5",
+      "filename": "ccvt5.mp4",
+      "file_path": "ccvt5.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_patio_05",
+      "duration_seconds": 14.18,
+      "resolution": [898, 506],
+      "fps": 23.976,
+      "frame_count": 340,
+      "codec": "h264",
+      "file_size_mb": 0.70,
+      "license_source_notes": "User-supplied semi-outdoor covered patio restaurant clip (watermark visible).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "Empty tables in foreground; 3 seated customers visible in back right at midpoint.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "validation",
+      "annotation_priority": "MEDIUM_OCCUPANCY_PARTIAL_VIEW",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt6",
+      "filename": "ccvt6.mp4",
+      "file_path": "ccvt6.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_boardwalk_qsr_06",
+      "duration_seconds": 28.72,
+      "resolution": [960, 720],
+      "fps": 50.0,
+      "frame_count": 1436,
+      "codec": "h264",
+      "file_size_mb": 1.97,
+      "license_source_notes": "User-supplied real overhead QSR CCTV ('BOARDWALK FRIES BURGERS SHAKES', Camera 01, 2017-10-14).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "EMPTY",
+        "occupancy_temporal_notes": "0 people visible across start/mid/end; clean empty booths and POS counter.",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "test",
+      "annotation_priority": "MEDIUM_UNSEEN_EMPTY_CCTV",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ccvt7",
+      "filename": "ccvt7.mp4",
+      "file_path": "ccvt7.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_resort_terrace_07",
+      "duration_seconds": 22.39,
+      "resolution": [596, 336],
+      "fps": 29.97,
+      "frame_count": 671,
+      "codec": "h264",
+      "file_size_mb": 2.44,
+      "license_source_notes": "User-supplied stock clip (Shutterstock watermark). Shares resort terrace venue & uniform style with ccvt8 and ccvt9.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "7–10 people visible throughout; clear uniformed waiter (burgundy/white) wiping foreground table + seated diners.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": true,
+          "manager": false
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "PRIORITY_1_CUSTOMER_WAITER",
+      "annotation_status": "PRIORITY_ROLE_CANDIDATE_UNVERIFIED"
+    },
+    {
+      "video_id": "ccvt8",
+      "filename": "ccvt8.mp4",
+      "file_path": "ccvt8.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_resort_terrace_07",
+      "duration_seconds": 17.05,
+      "resolution": [596, 336],
+      "fps": 29.97,
+      "frame_count": 511,
+      "codec": "h264",
+      "file_size_mb": 1.85,
+      "license_source_notes": "User-supplied stock clip (Shutterstock watermark). Shares venue_resort_terrace_07 with ccvt7 and ccvt9.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "7–14 people visible; multiple seated customers and standing/walking burgundy-white uniformed staff.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": true,
+          "manager": "UNCERTAIN_NEEDS_REVIEW"
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "PRIORITY_1_CUSTOMER_WAITER",
+      "annotation_status": "PRIORITY_ROLE_CANDIDATE_UNVERIFIED"
+    },
+    {
+      "video_id": "ccvt9",
+      "filename": "ccvt9.mp4",
+      "file_path": "ccvt9.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_resort_terrace_07",
+      "duration_seconds": 19.89,
+      "resolution": [596, 336],
+      "fps": 29.97,
+      "frame_count": 596,
+      "codec": "h264",
+      "file_size_mb": 1.50,
+      "license_source_notes": "User-supplied stock clip (Shutterstock watermark). Shares venue_resort_terrace_07 with ccvt7 and ccvt8; keep in validation only for same-venue tuning, not unseen venue generalization.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "8–10 people visible; clear masked waiter taking order with notepad right beside seated customers.",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": true,
+          "manager": false
+        }
+      },
+      "recommended_split": "validation",
+      "annotation_priority": "PRIORITY_1_CUSTOMER_WAITER",
+      "annotation_status": "PRIORITY_ROLE_CANDIDATE_UNVERIFIED"
+    },
+    {
+      "video_id": "ccvt10",
+      "filename": "ccvt10.mp4",
+      "file_path": "ccvt10.mp4",
+      "source_type": "user_uploaded_cctv",
+      "status": "AVAILABLE",
+      "venue_group": "venue_modern_bistro_08",
+      "duration_seconds": 20.02,
+      "resolution": [898, 506],
+      "fps": 29.97,
+      "frame_count": 600,
+      "codec": "h264",
+      "file_size_mb": 1.57,
+      "license_source_notes": "User-supplied stock clip with synthetic CAM4 CCTV HUD overlay (watermark visible).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "PROVISIONAL_VISUAL_OBSERVATION_ONLY",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "EMPTY",
+        "occupancy_temporal_notes": "0 people visible across start/mid/end; empty dining tables, chairs, wine bottle shelves.",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "LOW_EMPTY_BASELINE",
+      "annotation_status": "UNVERIFIED_PROVISIONAL"
+    },
+    {
+      "video_id": "ref_cctv_1796713816471",
+      "filename": "1796713816471.mp4",
+      "file_path": "1796713816471.mp4",
+      "source_type": "existing_project_reference",
+      "status": "AVAILABLE",
+      "venue_group": "venue_cafe_corner_09",
+      "duration_seconds": 1632.16,
+      "resolution": [1920, 1088],
+      "fps": 6.0,
+      "frame_count": 9793,
+      "codec": "hevc",
+      "file_size_mb": 76.24,
+      "license_source_notes": "Primary 27m cafe CCTV recording from earlier operational analytics phase.",
+      "ground_truth": {
+        "labels_verified": true,
+        "label_provenance": "VERIFIED_KEYFRAMES_AND_SCENE",
+        "scene_category": "RESTAURANT",
+        "occupancy_category": "NON_EMPTY",
+        "occupancy_temporal_notes": "9-keyframe ground truth verified for occupancy (T2, T4, T5 occupied; server appears mid-clip).",
+        "roles_visible_provisional": {
+          "customer": true,
+          "waiter": true,
+          "manager": "UNCERTAIN_CASUAL_ATTIRE"
+        }
+      },
+      "recommended_split": "test",
+      "annotation_priority": "REFERENCE_UNSEEN_LONG_CCTV",
+      "annotation_status": "SCENE_AND_OCCUPANCY_VERIFIED_ROLES_UNANNOTATED"
+    },
+    {
+      "video_id": "non_restaurant_office_01",
+      "filename": "office_01.mp4",
+      "file_path": "dataset/videos/non_restaurant/office_01.mp4",
+      "source_type": "missing_slot_user_supply",
+      "status": "MISSING_AWAITING_USER_UPLOAD",
+      "venue_group": "non_restaurant_office",
+      "duration_seconds": null,
+      "resolution": null,
+      "fps": null,
+      "frame_count": null,
+      "codec": null,
+      "file_size_mb": null,
+      "license_source_notes": "Slot reserved for user-supplied indoor office / desk workspace MP4 (tests restaurant vs office desk disambiguation).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "EXPECTED_SLOT_TARGET",
+        "scene_category": "NON_RESTAURANT",
+        "occupancy_category": "NOT_APPLICABLE",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "REQUIRED_FOR_SCENE_CLASSIFIER",
+      "annotation_status": "MISSING_FILE"
+    },
+    {
+      "video_id": "non_restaurant_shopping_01",
+      "filename": "shopping_01.mp4",
+      "file_path": "dataset/videos/non_restaurant/shopping_01.mp4",
+      "source_type": "missing_slot_user_supply",
+      "status": "MISSING_AWAITING_USER_UPLOAD",
+      "venue_group": "non_restaurant_retail",
+      "duration_seconds": null,
+      "resolution": null,
+      "fps": null,
+      "frame_count": null,
+      "codec": null,
+      "file_size_mb": null,
+      "license_source_notes": "Slot reserved for user-supplied retail store / mall aisle MP4.",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "EXPECTED_SLOT_TARGET",
+        "scene_category": "NON_RESTAURANT",
+        "occupancy_category": "NOT_APPLICABLE",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "train",
+      "annotation_priority": "REQUIRED_FOR_SCENE_CLASSIFIER",
+      "annotation_status": "MISSING_FILE"
+    },
+    {
+      "video_id": "non_restaurant_waiting_room_01",
+      "filename": "waiting_room_01.mp4",
+      "file_path": "dataset/videos/non_restaurant/waiting_room_01.mp4",
+      "source_type": "missing_slot_user_supply",
+      "status": "MISSING_AWAITING_USER_UPLOAD",
+      "venue_group": "non_restaurant_waiting_room",
+      "duration_seconds": null,
+      "resolution": null,
+      "fps": null,
+      "frame_count": null,
+      "codec": null,
+      "file_size_mb": null,
+      "license_source_notes": "Slot reserved for user-supplied clinic/station waiting room MP4 (critical negative test: chairs + seated people without restaurant context).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "EXPECTED_SLOT_TARGET",
+        "scene_category": "NON_RESTAURANT",
+        "occupancy_category": "NOT_APPLICABLE",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "validation",
+      "annotation_priority": "REQUIRED_FOR_SCENE_CLASSIFIER",
+      "annotation_status": "MISSING_FILE"
+    },
+    {
+      "video_id": "non_restaurant_public_indoor_01",
+      "filename": "public_indoor_01.mp4",
+      "file_path": "dataset/videos/non_restaurant/public_indoor_01.mp4",
+      "source_type": "missing_slot_user_supply",
+      "status": "MISSING_AWAITING_USER_UPLOAD",
+      "venue_group": "non_restaurant_public_indoor",
+      "duration_seconds": null,
+      "resolution": null,
+      "fps": null,
+      "frame_count": null,
+      "codec": null,
+      "file_size_mb": null,
+      "license_source_notes": "Slot reserved for user-supplied indoor lobby/corridor/hallway MP4 (note: data/sample_videos/pedestrians_surveillance.mp4 exists separately as an outdoor street baseline).",
+      "ground_truth": {
+        "labels_verified": false,
+        "label_provenance": "EXPECTED_SLOT_TARGET",
+        "scene_category": "NON_RESTAURANT",
+        "occupancy_category": "NOT_APPLICABLE",
+        "roles_visible_provisional": {
+          "customer": false,
+          "waiter": false,
+          "manager": false
+        }
+      },
+      "recommended_split": "test",
+      "annotation_priority": "REQUIRED_FOR_SCENE_CLASSIFIER",
+      "annotation_status": "MISSING_FILE"
+    }
+  ]
+}

@@ -252,3 +252,45 @@ class VideoProcessingSession(Base):
     peak_occupancy_tables: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class IntelligenceEvaluationRecord(Base):
+    """
+    Isolated Phase 1 Restaurant Intelligence & Batch Evaluation record.
+    Stored separately from operational DineSight tables (`table_state_events`, etc.)
+    so batch video classification and role evaluation never pollute live restaurant history.
+    """
+    __tablename__ = "intelligence_evaluations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    video_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    file_path: Mapped[str] = mapped_column(String(256), nullable=False)
+    split: Mapped[str] = mapped_column(String(24), nullable=False, default="unassigned")
+    run_type: Mapped[str] = mapped_column(String(24), nullable=False, default="single")  # single | batch
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="COMPLETED")
+    scene_label: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    scene_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    scene_consistency: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    occupancy_label: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    occupancy_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    customer_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    waiter_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    manager_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unknown_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tableware_mean_count: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    processing_fps: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_processing_time_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    device_name: Mapped[str] = mapped_column(String(64), nullable=False, default="CPU")
+    model_info_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    annotated_video_path: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    ground_truth_scene: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    ground_truth_occupancy: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    labels_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    payload_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        index=True,
+    )

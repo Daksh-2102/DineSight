@@ -1,0 +1,19 @@
+[
+  {
+    "video_id": "single_video",
+    "video_path": "data/sample_videos/pedestrians_surveillance.mp4",
+    "label": "NON_RESTAURANT",
+    "confidence": 0.9588,
+    "consistency": 0.875,
+    "p_restaurant_mean": 0.0412,
+    "p_non_restaurant_mean": 0.9588,
+    "sampled_frames_evaluated": 16,
+    "duplicates_skipped": 0,
+    "total_video_frames": 795,
+    "video_duration_sec": 79.5,
+    "backbone": "efficientnet_b0",
+    "inference_mode": "imagenet_semantic_baseline",
+    "uncertain_reason": null,
+    "processing_time_sec": 4.123
+  }
+]

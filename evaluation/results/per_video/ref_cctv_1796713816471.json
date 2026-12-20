@@ -1,0 +1,56 @@
+{
+  "video_id": "ref_cctv_1796713816471",
+  "file_path": "1796713816471.mp4",
+  "split": "test",
+  "ground_truth_scene": "RESTAURANT",
+  "ground_truth_occupancy": "NON_EMPTY",
+  "labels_verified": true,
+  "status": "COMPLETED",
+  "error": null,
+  "hardware": "CPU",
+  "metadata": {
+    "width": 1920,
+    "height": 1088,
+    "fps": 6.0,
+    "frame_count": 9793,
+    "duration_sec": 1632.16
+  },
+  "scene_classification": {
+    "video_path": "1796713816471.mp4",
+    "label": "NON_RESTAURANT",
+    "confidence": 0.9344,
+    "consistency": 1.0,
+    "p_restaurant_mean": 0.0656,
+    "p_non_restaurant_mean": 0.9344,
+    "sampled_frames_evaluated": 16,
+    "duplicates_skipped": 0,
+    "total_video_frames": 9793,
+    "video_duration_sec": 1632.16,
+    "backbone": "efficientnet_b0",
+    "inference_mode": "imagenet_semantic_baseline",
+    "uncertain_reason": null,
+    "processing_time_sec": 5.314
+  },
+  "occupancy_classification": {
+    "label": "NOT_APPLICABLE",
+    "skipped_reason": "Scene gate stayed NON_RESTAURANT (strict hierarchy)."
+  },
+  "tracking_and_roles": {
+    "processed_frames": 40,
+    "segment_start_frame": 4876,
+    "processing_fps": 45.83,
+    "inference_time_sec": 0.873,
+    "unique_person_tracks": 0,
+    "customer_count": 0,
+    "waiter_count": 0,
+    "manager_count": 0,
+    "unknown_count": 0,
+    "tableware_mean_count": 0.0,
+    "mean_track_consistency": 0.0,
+    "annotated_video_path": "evaluation/results\\annotated_videos\\ref_cctv_1796713816471_annotated.mp4",
+    "track_summaries": []
+  },
+  "scene_match_provisional": false,
+  "occupancy_match_provisional": false,
+  "total_processing_time_sec": 8.437
+}
