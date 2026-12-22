@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated ROIs for Georgia Wing Restaurant Surveillance (1280x720 counter altercation + seated tables)",
+  "video_source": "dataset/videos/incidents/georgia_wing_fight.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Center Back 4-Seater)",
+      "polygon": [[0.46, 0.10], [0.75, 0.10], [0.75, 0.48], [0.46, 0.48]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Right Side Dining Table)",
+      "polygon": [[0.77, 0.12], [0.98, 0.12], [0.98, 0.44], [0.77, 0.44]],
+      "max_capacity": 4
+    }
+  ],
+  "counter": {
+    "id": "service_counter",
+    "name": "POS Counter & Service Zone",
+    "polygon": [[0.22, 0.45], [0.72, 0.45], [0.72, 0.98], [0.22, 0.98]]
+  },
+  "queue": null,
+  "entrance": null
+}

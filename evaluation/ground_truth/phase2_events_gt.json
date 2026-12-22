@@ -1,0 +1,56 @@
+{
+  "benchmark_version": "2.1",
+  "description": "Manually verified Phase 2.1 ground-truth event segments from real CCTV footage (strictly separated from operational data and synthetic unit tests).",
+  "verification_method": "Visual inspection of extracted keyframes (0-30s and 550-670s in 1796713816471.mp4 + eval/ground_truth_1796713816471.json) + verified empty hall ccvt3.mp4",
+  "match_tolerance_sec": 18.0,
+  "clips": [
+    {
+      "clip_id": "ref_1796713816471_0_30s",
+      "video_path": "1796713816471.mp4",
+      "rois_path": "config/rois_1796713816471.json",
+      "camera_id": "cam_ref",
+      "start_frame": 0,
+      "max_frames": 180,
+      "frame_stride": 1,
+      "duration_min": 0.5,
+      "is_negative_zero_event_clip": false,
+      "notes": "0..30s window at 6.0 FPS. Visually verified T2(2), T4(3), T5(4) seated continuously from frame 0; T1, T3, T6 vacant. No entrance lane visible.",
+      "expected_events": [
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T2", "approx_time_sec": 2.0},
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T4", "approx_time_sec": 2.0},
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T5", "approx_time_sec": 2.0}
+      ]
+    },
+    {
+      "clip_id": "ref_1796713816471_550_670s",
+      "video_path": "1796713816471.mp4",
+      "rois_path": "config/rois_1796713816471.json",
+      "camera_id": "cam_ref",
+      "start_frame": 3300,
+      "max_frames": 360,
+      "frame_stride": 2,
+      "duration_min": 2.0,
+      "is_negative_zero_event_clip": false,
+      "notes": "550..670s window (frames 3300..4020 @ 6.0 FPS, stride 2). Verified f3300(T2 seated=1+1 standing, T4, T5 occupied), f3540(590s T2 both departed aisle), f3780-4020(T2 cleanly VACANT while T4/T5 remain occupied). No uniformed waiter service event.",
+      "expected_events": [
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T2", "approx_time_sec": 554.0},
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T4", "approx_time_sec": 552.0},
+        {"event_type": "CUSTOMER_SEATED", "table_id": "T5", "approx_time_sec": 552.0},
+        {"event_type": "CUSTOMER_LEFT", "table_id": "T2", "approx_time_sec": 594.0}
+      ]
+    },
+    {
+      "clip_id": "ccvt3_empty_dining_hall",
+      "video_path": "ccvt3.mp4",
+      "rois_path": "config/rois.json",
+      "camera_id": "cam_ccvt3",
+      "start_frame": 0,
+      "max_frames": 60,
+      "frame_stride": 2,
+      "duration_min": 0.08,
+      "is_negative_zero_event_clip": true,
+      "notes": "Empty dining room (0 visible customers or staff). Negative zero-event benchmark clip.",
+      "expected_events": []
+    }
+  ]
+}

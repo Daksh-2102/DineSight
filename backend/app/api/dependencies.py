@@ -90,3 +90,44 @@ def get_analytics_repo(db: Session = Depends(get_db)) -> AnalyticsRepository:
 def get_session_repo(db: Session = Depends(get_db)) -> SessionRepository:
     """Provide SessionRepository dependency."""
     return SessionRepository(db)
+
+
+def get_permitted_cameras(current_user: dict, db: Session) -> Optional[list]:
+    """
+    Return permitted camera_ids for the authenticated user (Section 3.3, AC-09):
+    - 'owner': None (all cameras permitted)
+    - 'manager': explicit list from UserAccount.camera_permissions_json, or None if unrestricted
+    - 'administrator': [] (no footage/camera access by default)
+    """
+    import json
+    from backend.app.db.models import UserAccount
+
+    role = str(current_user.get("role", "")).lower()
+    if role == "administrator":
+        return []
+    if role == "owner":
+        return None
+    acct = (
+        db.query(UserAccount)
+        .filter(UserAccount.username == current_user.get("username"))
+        .first()
+    )
+    if not acct or not acct.camera_permissions_json:
+        return None
+    try:
+        perms = json.loads(acct.camera_permissions_json)
+        return list(perms) if isinstance(perms, list) else None
+    except Exception:
+        return None
+
+
+def assert_camera_permitted(camera_id: str, current_user: dict, db: Session) -> None:
+    """Enforce camera-level footage/search access control (FR-38, FR-57, AC-09)."""
+    perms = get_permitted_cameras(current_user, db)
+    if perms is None:
+        return
+    if camera_id not in perms:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User lacks footage permission for camera '{camera_id}'.",
+        )

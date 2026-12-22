@@ -5,6 +5,8 @@ Endpoints for dining tables, current table occupancy states, and state transitio
 """
 
 from datetime import datetime, timezone
+import json
+import os
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -63,19 +65,37 @@ def get_table_states(
     target_sid = ctx["session_id"]
     use_live = ctx["use_live"]
 
-    tables = (
+    roi_meta_map = {}
+    if ctx.get("roi_config_path") and os.path.exists(ctx["roi_config_path"]):
+        try:
+            with open(ctx["roi_config_path"], "r", encoding="utf-8") as rf:
+                for rt in json.load(rf).get("tables", []):
+                    roi_meta_map[rt["id"]] = rt
+        except Exception:
+            pass
+
+    db_tables = (
         table_repo.get_all(active_only=True, table_ids=ctx["table_ids"])
         if ctx["table_ids"]
         else table_repo.get_all(active_only=True)
     )
+    db_by_id = {t.id: t for t in db_tables}
+    ordered_ids = ctx["table_ids"] if ctx["table_ids"] else [t.id for t in db_tables]
+
     live_data = live_svc.get_live_table_states()["tables"] if (use_live and live_svc) else {}
 
     table_states_list: List[TableLiveState] = []
     occupied_count = 0
 
-    for tbl in tables:
-        if use_live and tbl.id in live_data:
-            t_status = live_data[tbl.id]
+    for tid in ordered_ids:
+        tbl = db_by_id.get(tid)
+        rt_meta = roi_meta_map.get(tid, {})
+        tbl_name = rt_meta.get("name") or (tbl.table_name if tbl else tid)
+        tbl_cap = int(rt_meta.get("max_capacity") or (tbl.max_capacity if tbl else 4))
+        tbl_created = tbl.created_at if tbl else datetime.now(timezone.utc)
+
+        if use_live and tid in live_data:
+            t_status = live_data[tid]
             curr_state = t_status.get("state", "VACANT")
             occupants = t_status.get("occupant_count", 0)
             has_tw = t_status.get("tableware_detected", False)
@@ -85,9 +105,9 @@ def get_table_states(
             last_ts = datetime.now(timezone.utc)
         else:
             latest_ev = (
-                event_repo.get_latest_event_for_table(tbl.id, session_id=target_sid)
+                event_repo.get_latest_event_for_table(tid, session_id=target_sid)
                 if target_sid
-                else event_repo.get_latest_event_for_table(tbl.id)
+                else event_repo.get_latest_event_for_table(tid)
             )
             if latest_ev:
                 curr_state = latest_ev.current_state
@@ -108,16 +128,16 @@ def get_table_states(
                 is_est = False
                 unc_reason = None
                 occ_dur = 0.0
-                last_ts = tbl.created_at
+                last_ts = tbl_created
 
         if curr_state not in ("VACANT", "NONE", "UNKNOWN"):
             occupied_count += 1
 
         table_states_list.append(
             TableLiveState(
-                table_id=tbl.id,
-                table_name=tbl.table_name,
-                max_capacity=tbl.max_capacity,
+                table_id=tid,
+                table_name=tbl_name,
+                max_capacity=tbl_cap,
                 current_state=curr_state,
                 occupant_count=occupants,
                 tableware_detected=has_tw,
@@ -128,7 +148,7 @@ def get_table_states(
             )
         )
 
-    total_tbls = len(tables)
+    total_tbls = len(table_states_list)
     vacant_count = sum(1 for t in table_states_list if t.current_state in ("VACANT", "NONE"))
     return TableStatesResponse(
         is_live=use_live,

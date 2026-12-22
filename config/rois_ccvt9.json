@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated ROIs for ccvt9.mp4 (596x336 close waiter order-taking at T1)",
+  "video_source": "ccvt9.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Right Booth Waiter Order-Taking)",
+      "polygon": [[0.60, 0.42], [0.99, 0.42], [0.99, 0.78], [0.60, 0.78]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Left Terrace Table)",
+      "polygon": [[0.00, 0.48], [0.28, 0.48], [0.28, 0.84], [0.00, 0.84]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Mid-Back Table)",
+      "polygon": [[0.28, 0.44], [0.51, 0.44], [0.51, 0.68], [0.28, 0.68]],
+      "max_capacity": 4
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

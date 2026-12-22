@@ -29,17 +29,34 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": "Low aggregated video confidence (0.60 < 0.60).",
-    "processing_time_sec": 1.074
+    "processing_time_sec": 0.288
   },
   "occupancy_classification": {
-    "label": "UNCERTAIN",
-    "skipped_reason": "Scene gate stayed UNCERTAIN (strict hierarchy)."
+    "video_path": "ccvt4.mp4",
+    "label": "EMPTY",
+    "confidence": 1.0,
+    "consistency": 1.0,
+    "extensible_occupancy_level": "EMPTY",
+    "scene_label": null,
+    "sampled_frames_evaluated": 18,
+    "total_video_frames": 194,
+    "video_duration_sec": 8.09,
+    "visibility_pass_ratio": 1.0,
+    "max_customer_count": 0,
+    "mean_customer_count": 0.0,
+    "unique_customer_track_ids": 0,
+    "unique_staff_track_ids_excluded": 0,
+    "unique_unknown_track_ids": 0,
+    "mean_tableware_count": 0.0,
+    "role_inference_mode": "step4_role_classifier",
+    "uncertain_reason": null,
+    "processing_time_sec": 1.467
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 77,
-    "processing_fps": 314.09,
-    "inference_time_sec": 0.127,
+    "processed_frames": 60,
+    "segment_start_frame": 67,
+    "processing_fps": 18.17,
+    "inference_time_sec": 3.301,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -51,6 +68,6 @@
     "track_summaries": []
   },
   "scene_match_provisional": false,
-  "occupancy_match_provisional": false,
-  "total_processing_time_sec": 1.601
+  "occupancy_match_provisional": true,
+  "total_processing_time_sec": 5.252
 }

@@ -1,0 +1,149 @@
+{
+  "version": "1.0",
+  "description": "ccvt6.mp4 - Boardwalk empty diner (5 tables + POS counter)",
+  "video_source": "ccvt6.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Front Left Booth)",
+      "polygon": [
+        [
+          0.02,
+          0.58
+        ],
+        [
+          0.38,
+          0.58
+        ],
+        [
+          0.38,
+          0.98
+        ],
+        [
+          0.02,
+          0.98
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Mid Left Booth)",
+      "polygon": [
+        [
+          0.0,
+          0.34
+        ],
+        [
+          0.22,
+          0.34
+        ],
+        [
+          0.22,
+          0.6
+        ],
+        [
+          0.0,
+          0.6
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Back High-Top)",
+      "polygon": [
+        [
+          0.26,
+          0.24
+        ],
+        [
+          0.5,
+          0.24
+        ],
+        [
+          0.5,
+          0.44
+        ],
+        [
+          0.26,
+          0.44
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Center Booth)",
+      "polygon": [
+        [
+          0.48,
+          0.34
+        ],
+        [
+          0.72,
+          0.34
+        ],
+        [
+          0.72,
+          0.56
+        ],
+        [
+          0.48,
+          0.56
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T5",
+      "name": "T5 (Back Right Booth)",
+      "polygon": [
+        [
+          0.72,
+          0.2
+        ],
+        [
+          0.92,
+          0.2
+        ],
+        [
+          0.92,
+          0.44
+        ],
+        [
+          0.72,
+          0.44
+        ]
+      ],
+      "max_capacity": 4
+    }
+  ],
+  "counter": {
+    "id": "pos_counter",
+    "name": "Register Counter",
+    "polygon": [
+      [
+        0.76,
+        0.56
+      ],
+      [
+        0.99,
+        0.56
+      ],
+      [
+        0.99,
+        0.98
+      ],
+      [
+        0.76,
+        0.98
+      ]
+    ]
+  },
+  "queue": null,
+  "entrance": null
+}

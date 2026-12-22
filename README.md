@@ -383,3 +383,45 @@ DineSight now includes a modular hierarchical **Restaurant Intelligence** extens
 ```
 
 See [PHASE1_IMPLEMENTATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE1_IMPLEMENTATION_REPORT.md), [PHASE1_EVALUATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE1_EVALUATION_REPORT.md), [DATASET_DOCUMENTATION.md](file:///c:/Users/HP/Documents/Super30/DineSight/DATASET_DOCUMENTATION.md), and [ANNOTATION_GUIDELINES.md](file:///c:/Users/HP/Documents/Super30/DineSight/ANNOTATION_GUIDELINES.md) for complete documentation.
+
+---
+
+## Phase 2 Extension: Advanced Video Intelligence & Temporal Event Engine
+
+Phase 2 adds a deterministic temporal event layer converting detections, ByteTrack tracks, ROIs, and `TableStateEngine` transitions into structured SQLite events (`CUSTOMER_ENTERED`, `CUSTOMER_SEATED`, `STAFF_APPROACHED_TABLE`, `CUSTOMER_LEFT`) with deduplicated MP4 evidence clips and an optional failure-isolated async VLM hook:
+
+- **Temporal Event Engine:** [temporal_event_engine.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/supervisor/temporal_event_engine.py) (`STAFF_CONFIRMED` / `STAFF_CANDIDATE` / `UNKNOWN` role guard, duplicate suppression cooldown, occlusion hysteresis)
+- **Event Clip Recorder:** [clip_recorder.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/supervisor/clip_recorder.py) (pre/post rolling buffer, window deduplication, SHA-256 checksum, low-disk cutoff)
+- **Optional Async VLM Adapter:** [vlm_interface.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/supervisor/vlm_interface.py) (local-only & disabled by default; error-isolated)
+- **Supervisor Event API & RBAC Clips:** [supervisor_events.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/api/routes/supervisor_events.py)
+- **Event Intelligence UI:** [EventIntelligence.jsx](file:///c:/Users/HP/Documents/Super30/DineSight/frontend/src/pages/EventIntelligence.jsx) (`/events`)
+
+```powershell
+# Run Phase 2 temporal event unit & integration tests
+.\.venv\Scripts\python.exe -m unittest tests/test_phase2_event_engine.py -v
+
+# Evaluate Phase 2 event precision/recall/F1 on verified CCTV benchmark
+.\.venv\Scripts\python.exe evaluation/evaluate_phase2_events.py --gt evaluation/ground_truth/phase2_events_gt.json --output evaluation/results/phase2_events_eval.json
+```
+
+See [PHASE2_ARCHITECTURE_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_ARCHITECTURE_REPORT.md), [PHASE2_EVENT_TAXONOMY.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_EVENT_TAXONOMY.md), [PHASE2_IMPLEMENTATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_IMPLEMENTATION_REPORT.md), and [PHASE2_EVALUATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_EVALUATION_REPORT.md).
+
+---
+
+## Phase 2.1 & 2.2: Accuracy Upgrade, 17-Keypoint Body Language, Local VLM & Waiter WSQI/RSQI
+
+- **Temporal Event Engine (`temporal_rules_v1.2`)**: Multi-stage seating (`IDLE -> SEATING_CANDIDATE -> PRESENT`), 4-stage departure (`PRESENT -> TEMPORARILY_MISSING -> DEPARTURE_CANDIDATE -> DEPARTED`), low-FPS grace scaling, neighbor-table upper-torso bleed guard, and decoupled `detection_confidence` / `role_classification_confidence` / `event_confidence`.
+- **17-Keypoint Pose Behavior & Unusual Event Analysis**: [pose_behavior_analyzer.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/supervisor/pose_behavior_analyzer.py) (`yolov8n-pose.pt`) extracts posture (`STANDING`, `SEATED`, `BENT_OR_LOW`), torso lean, raised-hand attention cues, and physical altercation candidates (`POSSIBLE_PHYSICAL_ALTERCATION`). Drop custom incident/fighting MP4 clips into `dataset/videos/incidents/` to inspect them automatically under `/events` -> **Analyze Behavior & VLM**.
+- **Optional Local VLM Descriptions**: `HuggingFaceTB/SmolVLM-256M-Instruct` integration in [vlm_interface.py](file:///c:/Users/HP/Documents/Super30/DineSight/backend/app/core/supervisor/vlm_interface.py) (local-only, hourly-capped, error-isolated).
+- **Waiter Service Quality (`WSQI` & `RSQI`)**: Calibrated ROIs for `ccvt7`, `ccvt8`, and `ccvt9` (`config/rois_ccvt7.json`, `config/rois_ccvt8.json`, `config/rois_ccvt9.json`) driving `/waiter-analytics` (`RSQI = 59.0` across 46 indexed shift seatings).
+
+```powershell
+# Run Phase 2.1 benchmark across verified CCTV segments & empty-hall negative test
+$env:YOLO_CONFIG_DIR="$PWD\.ultralytics"
+.\.venv\Scripts\python.exe evaluation/evaluate_phase2_events.py --gt evaluation/ground_truth/phase2_events_gt.json --output evaluation/results/phase2_1_events_eval.json
+
+# Run Phase 2.1 accuracy + Phase 2.2 pose/VLM tests
+.\.venv\Scripts\python.exe -m unittest tests/test_phase2_event_accuracy.py tests/test_phase2_2_behavior_vlm.py -v
+```
+
+See [PHASE2_1_AUDIT_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_1_AUDIT_REPORT.md), [PHASE2_1_ARCHITECTURE_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_1_ARCHITECTURE_REPORT.md), [PHASE2_1_EVALUATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_1_EVALUATION_REPORT.md), and [PHASE2_1_IMPLEMENTATION_REPORT.md](file:///c:/Users/HP/Documents/Super30/DineSight/PHASE2_1_IMPLEMENTATION_REPORT.md).

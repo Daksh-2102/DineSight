@@ -29,7 +29,7 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 2.861
+    "processing_time_sec": 1.007
   },
   "occupancy_classification": {
     "video_path": "ccvt10.mp4",
@@ -37,8 +37,8 @@
     "confidence": 1.0,
     "consistency": 1.0,
     "extensible_occupancy_level": "EMPTY",
-    "scene_label": "RESTAURANT",
-    "sampled_frames_evaluated": 10,
+    "scene_label": null,
+    "sampled_frames_evaluated": 18,
     "total_video_frames": 600,
     "video_duration_sec": 20.02,
     "visibility_pass_ratio": 1.0,
@@ -47,16 +47,16 @@
     "unique_customer_track_ids": 0,
     "unique_staff_track_ids_excluded": 0,
     "unique_unknown_track_ids": 0,
-    "mean_tableware_count": 0.0,
+    "mean_tableware_count": 0.06,
     "role_inference_mode": "step4_role_classifier",
     "uncertain_reason": null,
-    "processing_time_sec": 3.525
+    "processing_time_sec": 2.944
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 280,
-    "processing_fps": 181.42,
-    "inference_time_sec": 0.22,
+    "processed_frames": 60,
+    "segment_start_frame": 270,
+    "processing_fps": 14.82,
+    "inference_time_sec": 4.048,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -69,5 +69,5 @@
   },
   "scene_match_provisional": true,
   "occupancy_match_provisional": true,
-  "total_processing_time_sec": 7.259
+  "total_processing_time_sec": 8.422
 }

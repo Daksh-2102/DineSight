@@ -98,7 +98,7 @@ class OccupancyClassifier:
     def __init__(
         self,
         model_path: str = "data/models/yolov8n.pt",
-        conf_threshold: float = 0.25,
+        conf_threshold: float = 0.18,
         sample_interval_sec: float = 2.0,
         max_sampled_frames: int = 20,
         min_valid_frames: int = 3,
@@ -272,14 +272,19 @@ class OccupancyClassifier:
 
             candidate_items: List[Tuple[int, int]] = []
             if total_frames > 0:
-                burst_step = max(1, int(round(min(self.sample_interval_sec, 0.5) * fps)))
-                total_step_span = max(1, int(round(self.sample_interval_sec * fps)))
-                dense_candidates = list(range(0, total_frames, total_step_span))
+                duration_sec = total_frames / max(fps, 1.0)
+                if duration_sec < 8.0:
+                    step = max(1, int(round(self.sample_interval_sec * fps)))
+                    dense_candidates = list(range(0, total_frames, step))
+                else:
+                    burst_step = max(1, int(round(min(self.sample_interval_sec, 0.35) * fps)))
+                    dense_candidates = list(range(0, total_frames, burst_step))
 
                 if len(dense_candidates) <= self.max_sampled_frames:
                     candidate_items = [(0, idx) for idx in dense_candidates]
                 else:
-                    # 3 continuous tracking bursts (start, mid, end) at <=0.5s intervals
+                    # 3 continuous tracking bursts (start, mid, end) at <=0.35s intervals
+                    burst_step = max(1, int(round(min(self.sample_interval_sec, 0.35) * fps)))
                     num_bursts = 3
                     frames_per_burst = max(3, self.max_sampled_frames // num_bursts)
                     burst_span = frames_per_burst * burst_step

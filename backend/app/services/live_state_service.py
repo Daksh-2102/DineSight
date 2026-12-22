@@ -66,6 +66,8 @@ class LiveStateService:
             "queue_unavailable_reason": None,
             "entrance_unavailable_reason": None,
             "customer_count": 0,
+            "waiter_count": 0,
+            "unknown_role_count": 0,
         }
 
     def update_frame(self, jpeg_bytes: bytes) -> None:

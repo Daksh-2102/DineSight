@@ -88,6 +88,21 @@ def extract_role_crops(
             os.makedirs(os.path.join(output_root, sp, cls_name), exist_ok=True)
 
     tracker = ByteTracker(model_path=yolo_weights, conf_threshold=conf_threshold, include_tableware=False)
+    csv_path = os.path.join(output_root, "role_labeling_sheet.csv").replace("\\", "/")
+
+    # Preserve any previously saved manual annotations when re-extracting
+    existing_annotations: Dict[str, Dict[str, str]] = {}
+    if os.path.exists(csv_path):
+        with open(csv_path, "r", encoding="utf-8") as prev_f:
+            for prev_row in csv.DictReader(prev_f):
+                cid_prev = prev_row.get("crop_id", "").strip()
+                if cid_prev and prev_row.get("label_status", "").strip().upper() == "VERIFIED":
+                    existing_annotations[cid_prev] = {
+                        "manual_role_label": prev_row.get("manual_role_label", "").strip().upper(),
+                        "label_status": "VERIFIED",
+                        "annotator_notes": prev_row.get("annotator_notes", ""),
+                    }
+
     all_rows: List[Dict[str, Any]] = []
     video_stats: List[Dict[str, Any]] = []
 
@@ -149,6 +164,7 @@ def extract_role_crops(
                         rel_crop_path = os.path.join(output_root, split, "unlabeled", f"{crop_id}.jpg").replace("\\", "/")
                         cv2.imwrite(rel_crop_path, crop, [cv2.IMWRITE_JPEG_QUALITY, 94])
 
+                        prev_saved = existing_annotations.get(crop_id)
                         entry = {
                             "crop_id": crop_id,
                             "video_id": vid,
@@ -160,9 +176,9 @@ def extract_role_crops(
                             "crop_width": meta["crop_width"],
                             "crop_height": meta["crop_height"],
                             "crop_path": rel_crop_path,
-                            "manual_role_label": "",  # Strictly blank — human must verify!
-                            "label_status": "UNVERIFIED",
-                            "annotator_notes": "",
+                            "manual_role_label": prev_saved["manual_role_label"] if prev_saved else "",
+                            "label_status": prev_saved["label_status"] if prev_saved else "UNVERIFIED",
+                            "annotator_notes": prev_saved["annotator_notes"] if prev_saved else "",
                         }
                         extracted_for_vid.append(entry)
                         if len(extracted_for_vid) >= max_crops_per_video:
@@ -172,6 +188,7 @@ def extract_role_crops(
                 if len(extracted_for_vid) >= max_crops_per_video:
                     break
 
+            vid_verified = sum(1 for r in extracted_for_vid if r["label_status"] == "VERIFIED")
             all_rows.extend(extracted_for_vid)
             sheet_path = os.path.join(output_root, f"contact_sheet_{vid}.jpg").replace("\\", "/")
             _save_contact_sheet(extracted_for_vid, sheet_path)
@@ -180,14 +197,13 @@ def extract_role_crops(
                 "split": split,
                 "status": "EXTRACTED",
                 "crops_extracted": len(extracted_for_vid),
-                "verified_crops": 0,
+                "verified_crops": vid_verified,
                 "contact_sheet": sheet_path,
             })
-            print(f"Extracted {len(extracted_for_vid):2d} unlabeled person crops from {vid:6s} (split={split})")
+            print(f"Extracted {len(extracted_for_vid):2d} person crops from {vid:6s} (split={split}, verified={vid_verified})")
         finally:
             cap.release()
 
-    csv_path = os.path.join(output_root, "role_labeling_sheet.csv").replace("\\", "/")
     cols = [
         "crop_id",
         "video_id",
@@ -203,15 +219,18 @@ def extract_role_crops(
         "label_status",
         "annotator_notes",
     ]
-    with open(csv_path, "w", newline="", encoding="utf-8") as cf:
+    tmp_csv = f"{csv_path}.tmp"
+    with open(tmp_csv, "w", newline="", encoding="utf-8") as cf:
         writer = csv.DictWriter(cf, fieldnames=cols)
         writer.writeheader()
         writer.writerows(all_rows)
+    os.replace(tmp_csv, csv_path)
 
+    total_verified = sum(1 for r in all_rows if r["label_status"] == "VERIFIED")
     summary = {
-        "workflow_note": "Crops are strictly UNVERIFIED (no heuristic auto-labeling). Human reviewer must fill `manual_role_label` with CUSTOMER, WAITER, MANAGER, or UNKNOWN and set `label_status=VERIFIED`.",
+        "workflow_note": "Crops start UNVERIFIED (no heuristic auto-labeling). Previously VERIFIED rows are preserved on save/re-extract.",
         "total_crops_extracted": len(all_rows),
-        "verified_crops_count": 0,
+        "verified_crops_count": total_verified,
         "ready_for_custom_training": False,
         "manager_examples_note": "Insufficient verified MANAGER examples in current 4 clips; leave MANAGER slots empty or collect dedicated floor-manager clips rather than fabricating.",
         "labeling_csv": csv_path,
@@ -221,6 +240,62 @@ def extract_role_crops(
     with open(manifest_json, "w", encoding="utf-8") as jf:
         json.dump(summary, jf, indent=2)
     return summary
+
+
+def save_role_annotation_updates(
+    csv_path: str,
+    updates: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """
+    Atomically save manual role label updates into `role_labeling_sheet.csv` while
+    strictly preserving every previously verified annotation not explicitly targeted.
+    Never applies heuristic predictions.
+    """
+    if not os.path.exists(csv_path):
+        raise FileNotFoundError(f"Role labeling CSV not found: {csv_path}")
+
+    with open(csv_path, "r", encoding="utf-8") as cf:
+        reader = csv.DictReader(cf)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+
+    row_by_id = {r["crop_id"]: r for r in rows if r.get("crop_id")}
+    updated_count = 0
+
+    for item in updates:
+        cid = str(item.get("crop_id", "")).strip()
+        if cid not in row_by_id:
+            raise KeyError(f"Unknown crop_id: '{cid}'")
+        clear = bool(item.get("clear", False))
+        lbl = str(item.get("manual_role_label", "") or "").strip().upper()
+        notes = str(item.get("annotator_notes", "") or "").strip()
+
+        target = row_by_id[cid]
+        if clear:
+            target["manual_role_label"] = ""
+            target["label_status"] = "UNVERIFIED"
+            target["annotator_notes"] = notes
+        else:
+            if lbl not in ROLE_CLASS_ORDER:
+                raise ValueError(f"Invalid role label '{lbl}'. Allowed: {ROLE_CLASS_ORDER}")
+            target["manual_role_label"] = lbl
+            target["label_status"] = "VERIFIED"
+            if notes or "annotator_notes" in item:
+                target["annotator_notes"] = notes
+        updated_count += 1
+
+    tmp_csv = f"{csv_path}.tmp"
+    with open(tmp_csv, "w", newline="", encoding="utf-8") as wf:
+        writer = csv.DictWriter(wf, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(tmp_csv, csv_path)
+
+    return {
+        "updated_count": updated_count,
+        "total_rows": len(rows),
+        "verified_rows": sum(1 for r in rows if r.get("label_status", "").strip().upper() == "VERIFIED"),
+    }
 
 
 def organize_verified_crops_from_csv(csv_path: str = "dataset/role_crops/role_labeling_sheet.csv", output_root: str = "dataset/role_crops") -> Dict[str, int]:

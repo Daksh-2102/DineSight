@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext';
 import { authService } from '../services/authService';
+import { supervisorService } from '../services/supervisorService';
 import { 
   Server, 
   ShieldCheck, 
@@ -11,15 +12,39 @@ import {
   Lock,
   Sun,
   Moon,
-  Palette
+  Palette,
+  Database,
+  Cpu,
+  History
 } from 'lucide-react';
 
 export function Settings() {
   const { backendHealth, refreshInterval, setRefreshInterval, isConnected, user, isOwner, theme, setTheme } = useSystem();
   const [apiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000');
   const [accounts, setAccounts] = useState([]);
+  const [models, setModels] = useState([]);
+  const [retention, setRetention] = useState(null);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [govMsg, setGovMsg] = useState(null);
+  const canManageTech = isOwner || user?.role === 'administrator';
+
+  const loadGovernance = async () => {
+    try {
+      const [mRes, rRes, aRes] = await Promise.all([
+        supervisorService.getModels().catch(() => ({ models: [] })),
+        supervisorService.getRetention().catch(() => null),
+        supervisorService.getAuditLogs(25).catch(() => ({ logs: [] })),
+      ]);
+      setModels(mRes?.models || []);
+      setRetention(rRes);
+      setAuditLogs(aRes?.logs || []);
+    } catch {
+      // Ignore silent load errors
+    }
+  };
 
   useEffect(() => {
+    loadGovernance();
     if (!isOwner) return;
     let mounted = true;
     authService.listUsers().then((list) => {
@@ -27,6 +52,28 @@ export function Settings() {
     }).catch(() => {});
     return () => { mounted = false; };
   }, [isOwner]);
+
+  const handlePurgeNow = async () => {
+    setGovMsg(null);
+    try {
+      const res = await supervisorService.runRetentionPurge();
+      setGovMsg(`Retention purge complete: ${res.purged_clips} clips, ${res.purged_events} expired events.`);
+      await loadGovernance();
+    } catch (err) {
+      setGovMsg(`Purge failed: ${err.message}`);
+    }
+  };
+
+  const handleToggleVlm = async () => {
+    if (!retention) return;
+    try {
+      await supervisorService.updateRetention({ vlm_enabled: !retention.vlm_enabled });
+      setGovMsg(`Exploratory VLM hook ${!retention.vlm_enabled ? 'enabled' : 'disabled'}.`);
+      await loadGovernance();
+    } catch (err) {
+      setGovMsg(`Update failed: ${err.message}`);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -237,6 +284,107 @@ export function Settings() {
               The backend adapter writes to SQLite only on state transitions and 30s snapshots, preventing disk write saturation.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* SRS Governance: Retention Policies, Model Registry & Audit Trail */}
+      {govMsg && (
+        <div className="rounded-xl bg-blue-500/10 border border-blue-500/30 p-3 text-xs text-blue-200">
+          {govMsg}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="ds-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Database className="h-4 w-4 text-blue-400" />
+              Retention Policy &amp; Exploratory VLM Switch (NFR-11)
+            </h3>
+            {canManageTech && (
+              <button
+                onClick={handlePurgeNow}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200"
+              >
+                Run Purge Now
+              </button>
+            )}
+          </div>
+          {retention && (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800">
+                <div className="text-slate-400 text-[10px]">Routine Clips</div>
+                <div className="font-mono font-bold text-white">{retention.routine_clip_days} days</div>
+              </div>
+              <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800">
+                <div className="text-slate-400 text-[10px]">Verified Incident Clips</div>
+                <div className="font-mono font-bold text-white">{retention.verified_incident_days} days</div>
+              </div>
+              <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800">
+                <div className="text-slate-400 text-[10px]">Metadata &amp; Audit</div>
+                <div className="font-mono font-bold text-white">{retention.event_audit_months} months</div>
+              </div>
+              <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div className="text-slate-400 text-[10px]">Optional VLM Hook</div>
+                  <div className="font-mono font-bold text-white">{retention.vlm_enabled ? 'ON' : 'OFF (Default)'}</div>
+                </div>
+                {canManageTech && (
+                  <button
+                    onClick={handleToggleVlm}
+                    className="px-2 py-1 rounded bg-blue-600/20 text-blue-300 text-[10px] font-semibold"
+                  >
+                    Toggle
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="ds-card p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-emerald-400" />
+            Model &amp; Licence Registry (NFR-12, NFR-14)
+          </h3>
+          <div className="space-y-2 max-h-48 overflow-y-auto text-xs">
+            {models.map((m) => (
+              <div key={m.model_name} className="rounded-lg bg-slate-900/70 border border-slate-800 p-2.5 flex items-center justify-between">
+                <div>
+                  <div className="font-mono font-semibold text-slate-200">
+                    {m.model_name} <span className="text-slate-500">({m.version})</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400">{m.capability} • {m.license_name}</div>
+                </div>
+                <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-blue-300">
+                  {m.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Append-Only Audit Logs Viewer */}
+      <div className="ds-card p-5 space-y-3">
+        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+          <History className="h-4 w-4 text-amber-400" />
+          Append-Only System Audit Log (NFR-09)
+        </h3>
+        <div className="space-y-1.5 max-h-56 overflow-y-auto text-xs">
+          {auditLogs.length === 0 ? (
+            <p className="text-slate-500 text-xs">No audit events recorded yet.</p>
+          ) : (
+            auditLogs.map((a) => (
+              <div key={a.id} className="flex justify-between text-slate-400 border-b border-slate-800/50 pb-1">
+                <span>
+                  <strong className="text-slate-200">{a.actor_username}</strong> ({a.actor_role}) &rarr;{' '}
+                  <span className="font-mono text-blue-300">{a.action}</span> [{a.target_type}:{a.target_id}]
+                </span>
+                <span className="font-mono text-[10px]">{a.created_at.slice(0, 19)}</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

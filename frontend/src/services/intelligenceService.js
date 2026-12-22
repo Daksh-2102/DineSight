@@ -5,7 +5,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 export const intelligenceService = {
   getVideos: () => apiRequest('/api/intelligence/videos'),
 
-  classifyVideo: (videoId, bypassSceneGate = false, maxAnnotatedFrames = 40) =>
+  classifyVideo: (videoId, bypassSceneGate = false, maxAnnotatedFrames = 60) =>
     apiRequest('/api/intelligence/classify', {
       method: 'POST',
       body: JSON.stringify({
@@ -19,7 +19,7 @@ export const intelligenceService = {
 
   getResultByVideo: (videoId) => apiRequest(`/api/intelligence/results/${encodeURIComponent(videoId)}`),
 
-  startBatch: (bypassSceneGate = false, maxAnnotatedFrames = 40) =>
+  startBatch: (bypassSceneGate = false, maxAnnotatedFrames = 60) =>
     apiRequest('/api/intelligence/batch/start', {
       method: 'POST',
       body: JSON.stringify({
@@ -31,6 +31,26 @@ export const intelligenceService = {
   getBatchStatus: () => apiRequest('/api/intelligence/batch/status'),
 
   getBatchResults: () => apiRequest('/api/intelligence/batch/results'),
+
+  getAnnotationCrops: (videoId = '', statusFilter = '') => {
+    const params = new URLSearchParams();
+    if (videoId) params.append('video_id', videoId);
+    if (statusFilter) params.append('status', statusFilter);
+    const qs = params.toString();
+    return apiRequest(`/api/intelligence/annotations/crops${qs ? `?${qs}` : ''}`);
+  },
+
+  saveAnnotationUpdates: (updates) =>
+    apiRequest('/api/intelligence/annotations/save', {
+      method: 'POST',
+      body: JSON.stringify({ updates }),
+    }),
+
+  getCropImageUrl: (cropId) =>
+    `${BASE_URL}/api/intelligence/annotations/crop-image/${encodeURIComponent(cropId)}`,
+
+  getCropContextFrameUrl: (cropId) =>
+    `${BASE_URL}/api/intelligence/annotations/context-frame/${encodeURIComponent(cropId)}`,
 
   getAnnotatedStreamUrl: (videoId, cacheBust = '') =>
     `${BASE_URL}/api/intelligence/annotated-stream/${encodeURIComponent(videoId)}${cacheBust ? `?t=${cacheBust}` : ''}`,

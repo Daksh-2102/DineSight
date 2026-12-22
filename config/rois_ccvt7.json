@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated ROIs for ccvt7.mp4 (596x336 resort terrace w/ waiter sanitizing T1 & occupied T2/T3)",
+  "video_source": "ccvt7.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Left Sanitized Table)",
+      "polygon": [[0.00, 0.38], [0.33, 0.38], [0.33, 0.72], [0.00, 0.72]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Center Occupied 4-Seater)",
+      "polygon": [[0.45, 0.32], [0.75, 0.32], [0.75, 0.62], [0.45, 0.62]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Right Occupied 2-Seater)",
+      "polygon": [[0.75, 0.34], [0.96, 0.34], [0.96, 0.56], [0.75, 0.56]],
+      "max_capacity": 2
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Foreground Lounge Table)",
+      "polygon": [[0.18, 0.70], [0.85, 0.70], [0.85, 0.99], [0.18, 0.99]],
+      "max_capacity": 4
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

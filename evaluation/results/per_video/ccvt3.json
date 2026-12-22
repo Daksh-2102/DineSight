@@ -8,6 +8,7 @@
   "status": "COMPLETED",
   "error": null,
   "hardware": "CPU",
+  "bypass_scene_gate": false,
   "metadata": {
     "width": 1280,
     "height": 720,
@@ -18,10 +19,10 @@
   "scene_classification": {
     "video_path": "ccvt3.mp4",
     "label": "RESTAURANT",
-    "confidence": 0.9946,
+    "confidence": 0.9992,
     "consistency": 1.0,
-    "p_restaurant_mean": 0.9946,
-    "p_non_restaurant_mean": 0.0054,
+    "p_restaurant_mean": 0.9992,
+    "p_non_restaurant_mean": 0.0008,
     "sampled_frames_evaluated": 6,
     "duplicates_skipped": 0,
     "total_video_frames": 253,
@@ -29,7 +30,219 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 1.806
+    "processing_time_sec": 4.082,
+    "frame_predictions": [
+      {
+        "frame_index": 0,
+        "timestamp_sec": 0.0,
+        "label": "RESTAURANT",
+        "confidence": 0.9992,
+        "p_restaurant": 0.9992,
+        "p_non_restaurant": 0.0008,
+        "raw_signal": 1.5676,
+        "top_clues": [
+          [
+            "yolo_chairs(10)_tables(3)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.908
+          ],
+          [
+            "dining table",
+            0.005
+          ],
+          [
+            "cinema",
+            0.003
+          ],
+          [
+            "library",
+            0.002
+          ],
+          [
+            "washbasin",
+            0.001
+          ]
+        ]
+      },
+      {
+        "frame_index": 50,
+        "timestamp_sec": 2.0,
+        "label": "RESTAURANT",
+        "confidence": 0.9997,
+        "p_restaurant": 0.9997,
+        "p_non_restaurant": 0.0003,
+        "raw_signal": 1.6162,
+        "top_clues": [
+          [
+            "yolo_chairs(12)_tables(3)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.956
+          ],
+          [
+            "dining table",
+            0.008
+          ],
+          [
+            "folding chair",
+            0.002
+          ],
+          [
+            "cinema",
+            0.001
+          ],
+          [
+            "microwave",
+            0.001
+          ]
+        ]
+      },
+      {
+        "frame_index": 100,
+        "timestamp_sec": 4.0,
+        "label": "RESTAURANT",
+        "confidence": 0.9991,
+        "p_restaurant": 0.9991,
+        "p_non_restaurant": 0.0009,
+        "raw_signal": 1.5662,
+        "top_clues": [
+          [
+            "yolo_chairs(13)_tables(4)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.893
+          ],
+          [
+            "dining table",
+            0.018
+          ],
+          [
+            "folding chair",
+            0.003
+          ],
+          [
+            "microwave",
+            0.002
+          ],
+          [
+            "cinema",
+            0.002
+          ]
+        ]
+      },
+      {
+        "frame_index": 150,
+        "timestamp_sec": 6.0,
+        "label": "RESTAURANT",
+        "confidence": 0.999,
+        "p_restaurant": 0.999,
+        "p_non_restaurant": 0.001,
+        "raw_signal": 1.5608,
+        "top_clues": [
+          [
+            "yolo_chairs(10)_tables(4)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.887
+          ],
+          [
+            "dining table",
+            0.019
+          ],
+          [
+            "folding chair",
+            0.004
+          ],
+          [
+            "cinema",
+            0.002
+          ],
+          [
+            "microwave",
+            0.002
+          ]
+        ]
+      },
+      {
+        "frame_index": 200,
+        "timestamp_sec": 8.0,
+        "label": "RESTAURANT",
+        "confidence": 0.9991,
+        "p_restaurant": 0.9991,
+        "p_non_restaurant": 0.0009,
+        "raw_signal": 1.5907,
+        "top_clues": [
+          [
+            "yolo_chairs(10)_tables(3)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.928
+          ],
+          [
+            "dining table",
+            0.009
+          ],
+          [
+            "cinema",
+            0.001
+          ],
+          [
+            "microwave",
+            0.001
+          ],
+          [
+            "folding chair",
+            0.001
+          ]
+        ]
+      },
+      {
+        "frame_index": 250,
+        "timestamp_sec": 10.0,
+        "label": "RESTAURANT",
+        "confidence": 0.9991,
+        "p_restaurant": 0.9991,
+        "p_non_restaurant": 0.0009,
+        "raw_signal": 1.5866,
+        "top_clues": [
+          [
+            "yolo_chairs(12)_tables(4)",
+            0.65
+          ],
+          [
+            "restaurant",
+            0.925
+          ],
+          [
+            "dining table",
+            0.007
+          ],
+          [
+            "cinema",
+            0.002
+          ],
+          [
+            "folding chair",
+            0.001
+          ],
+          [
+            "microwave",
+            0.001
+          ]
+        ]
+      }
+    ]
   },
   "occupancy_classification": {
     "video_path": "ccvt3.mp4",
@@ -38,7 +251,7 @@
     "consistency": 1.0,
     "extensible_occupancy_level": "EMPTY",
     "scene_label": "RESTAURANT",
-    "sampled_frames_evaluated": 6,
+    "sampled_frames_evaluated": 18,
     "total_video_frames": 253,
     "video_duration_sec": 10.12,
     "visibility_pass_ratio": 1.0,
@@ -50,13 +263,303 @@
     "mean_tableware_count": 0.0,
     "role_inference_mode": "step4_role_classifier",
     "uncertain_reason": null,
-    "processing_time_sec": 2.507
+    "processing_time_sec": 7.687,
+    "frame_predictions": [
+      {
+        "frame_index": 0,
+        "timestamp_sec": 0.0,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 60.61,
+        "blur_variance": 1880.24,
+        "edge_density": 0.11998,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 9,
+        "timestamp_sec": 0.36,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 61.92,
+        "blur_variance": 1878.11,
+        "edge_density": 0.12128,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 18,
+        "timestamp_sec": 0.72,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 62.87,
+        "blur_variance": 1764.35,
+        "edge_density": 0.12189,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 27,
+        "timestamp_sec": 1.08,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 64.36,
+        "blur_variance": 1690.27,
+        "edge_density": 0.11887,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 36,
+        "timestamp_sec": 1.44,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 66.84,
+        "blur_variance": 1597.88,
+        "edge_density": 0.1201,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 45,
+        "timestamp_sec": 1.8,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 69.35,
+        "blur_variance": 1561.77,
+        "edge_density": 0.12333,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 99,
+        "timestamp_sec": 3.96,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.53,
+        "blur_variance": 1316.14,
+        "edge_density": 0.1196,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 108,
+        "timestamp_sec": 4.32,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.84,
+        "blur_variance": 1315.35,
+        "edge_density": 0.11679,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 117,
+        "timestamp_sec": 4.68,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.17,
+        "blur_variance": 1293.15,
+        "edge_density": 0.11837,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 126,
+        "timestamp_sec": 5.04,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.25,
+        "blur_variance": 1247.59,
+        "edge_density": 0.11984,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 135,
+        "timestamp_sec": 5.4,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.13,
+        "blur_variance": 1241.82,
+        "edge_density": 0.12,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 144,
+        "timestamp_sec": 5.76,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.91,
+        "blur_variance": 1269.0,
+        "edge_density": 0.11965,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 153,
+        "timestamp_sec": 6.12,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.73,
+        "blur_variance": 1247.57,
+        "edge_density": 0.11943,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 162,
+        "timestamp_sec": 6.48,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.79,
+        "blur_variance": 1250.3,
+        "edge_density": 0.11984,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 171,
+        "timestamp_sec": 6.84,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 75.97,
+        "blur_variance": 1232.6,
+        "edge_density": 0.11809,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 180,
+        "timestamp_sec": 7.2,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.05,
+        "blur_variance": 1240.82,
+        "edge_density": 0.12031,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 189,
+        "timestamp_sec": 7.56,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.55,
+        "blur_variance": 1235.02,
+        "edge_density": 0.11969,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      },
+      {
+        "frame_index": 198,
+        "timestamp_sec": 7.92,
+        "frame_label": "EMPTY",
+        "visibility_ok": true,
+        "brightness": 76.87,
+        "blur_variance": 1227.83,
+        "edge_density": 0.11964,
+        "visibility_reason": null,
+        "total_people_detected": 0,
+        "customer_count": 0,
+        "waiter_count": 0,
+        "manager_count": 0,
+        "unknown_role_count": 0,
+        "tableware_count": 0
+      }
+    ]
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 106,
-    "processing_fps": 91.42,
-    "inference_time_sec": 0.438,
+    "processed_frames": 10,
+    "segment_start_frame": 121,
+    "processing_fps": 32.32,
+    "inference_time_sec": 0.309,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -67,7 +570,5 @@
     "annotated_video_path": "evaluation/results\\annotated_videos\\ccvt3_annotated.mp4",
     "track_summaries": []
   },
-  "scene_match_provisional": true,
-  "occupancy_match_provisional": true,
-  "total_processing_time_sec": 5.874
+  "total_processing_time_sec": 13.608
 }

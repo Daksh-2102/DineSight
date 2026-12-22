@@ -1,0 +1,167 @@
+{
+  "total_crops": 183,
+  "verified_crops": 0,
+  "unverified_crops": 183,
+  "completion_percentage": 0.0,
+  "integrity_passed": true,
+  "integrity_issue_count": 0,
+  "integrity_issues": [],
+  "crops_per_video": {
+    "cctv1": 39,
+    "ccvt7": 48,
+    "ccvt8": 48,
+    "ccvt9": 48
+  },
+  "unique_tracks_per_video": {
+    "cctv1": 8,
+    "ccvt7": 9,
+    "ccvt8": 12,
+    "ccvt9": 9
+  },
+  "crops_per_split": {
+    "train": 135,
+    "validation": 48
+  },
+  "verified_class_distribution": {
+    "CUSTOMER": 0,
+    "WAITER": 0,
+    "MANAGER": 0,
+    "UNKNOWN": 0
+  },
+  "verified_class_by_split": {
+    "train": {
+      "CUSTOMER": 0,
+      "WAITER": 0,
+      "MANAGER": 0,
+      "UNKNOWN": 0
+    },
+    "validation": {
+      "CUSTOMER": 0,
+      "WAITER": 0,
+      "MANAGER": 0,
+      "UNKNOWN": 0
+    },
+    "test": {
+      "CUSTOMER": 0,
+      "WAITER": 0,
+      "MANAGER": 0,
+      "UNKNOWN": 0
+    }
+  },
+  "contact_sheets": {
+    "cctv1": {
+      "path": "dataset/role_crops/contact_sheet_cctv1.jpg",
+      "exists": true,
+      "dimensions": [
+        640,
+        880
+      ],
+      "total_crops_for_video": 39
+    },
+    "ccvt7": {
+      "path": "dataset/role_crops/contact_sheet_ccvt7.jpg",
+      "exists": true,
+      "dimensions": [
+        640,
+        880
+      ],
+      "total_crops_for_video": 48
+    },
+    "ccvt8": {
+      "path": "dataset/role_crops/contact_sheet_ccvt8.jpg",
+      "exists": true,
+      "dimensions": [
+        640,
+        880
+      ],
+      "total_crops_for_video": 48
+    },
+    "ccvt9": {
+      "path": "dataset/role_crops/contact_sheet_ccvt9.jpg",
+      "exists": true,
+      "dimensions": [
+        640,
+        880
+      ],
+      "total_crops_for_video": 48
+    }
+  },
+  "venue_split_audit": [
+    {
+      "venue_group": "venue_resort_terrace_07",
+      "splits": {
+        "train": [
+          "ccvt7",
+          "ccvt8"
+        ],
+        "validation": [
+          "ccvt9"
+        ]
+      },
+      "severity": "SAME_VENUE_VAL_CAVEAT"
+    }
+  ],
+  "draft_yolo_object_annotations": {
+    "splits": {
+      "train": {
+        "images": 66,
+        "label_files": 66,
+        "boxes": 673,
+        "bad_coord_boxes": 0,
+        "classes": {
+          "customer_draft_person": 341,
+          "chair": 317,
+          "food_or_tableware": 15
+        }
+      },
+      "validation": {
+        "images": 36,
+        "label_files": 36,
+        "boxes": 332,
+        "bad_coord_boxes": 0,
+        "classes": {
+          "customer_draft_person": 121,
+          "chair": 209,
+          "food_or_tableware": 2
+        }
+      },
+      "test": {
+        "images": 42,
+        "label_files": 42,
+        "boxes": 283,
+        "bad_coord_boxes": 0,
+        "classes": {
+          "customer_draft_person": 159,
+          "chair": 120,
+          "food_or_tableware": 4
+        }
+      }
+    },
+    "total_images": 144,
+    "total_label_files": 144,
+    "total_boxes": 1288,
+    "bad_coord_boxes": 0,
+    "class_counts": {
+      "customer_draft_person": 621,
+      "chair": 646,
+      "food_or_tableware": 21
+    },
+    "verification_status": "UNVERIFIED_COCO_STARTER_DRAFTS_ONLY"
+  },
+  "insufficient_classes": [
+    "CUSTOMER: 0 verified (recommend >= 40 across train/val/test).",
+    "WAITER: 0 verified (recommend >= 30 across train/val/test).",
+    "MANAGER: 0 verified (0 confirmed manager instances exist across cctv1, ccvt7, ccvt8, ccvt9; requires dedicated floor-manager clips or 3-class [CUSTOMER, WAITER, UNKNOWN] initial scope).",
+    "TEST SPLIT: 0 person crops extracted in held-out `test` split (ccvt2 / ref_cctv_1796713816471) for unseen-venue evaluation."
+  ],
+  "training_gates": {
+    "has_zero_integrity_errors": true,
+    "has_verified_train_crops": false,
+    "has_verified_val_crops": false,
+    "has_verified_customer_and_waiter": false,
+    "has_verified_manager_examples": false,
+    "has_held_out_test_crops": false
+  },
+  "ready_for_3class_role_training": false,
+  "ready_for_4class_manager_training": false
+}

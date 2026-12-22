@@ -14,9 +14,16 @@ import { Alerts } from './pages/Alerts';
 import { Settings } from './pages/Settings';
 import { RestaurantIntelligence } from './pages/RestaurantIntelligence';
 import { BatchEvaluation } from './pages/BatchEvaluation';
+import { RoleAnnotation } from './pages/RoleAnnotation';
+import { EventIntelligence } from './pages/EventIntelligence';
+import { WaiterAnalytics } from './pages/WaiterAnalytics';
+import { VideoSearch } from './pages/VideoSearch';
+import { Incidents } from './pages/Incidents';
+import { CrmInsights } from './pages/CrmInsights';
 
 function ProtectedAppRoutes() {
-  const { isAuthenticated, authChecking } = useSystem();
+  const { isAuthenticated, authChecking, user } = useSystem();
+  const isAdminOnly = user?.role === 'administrator';
 
   if (authChecking) {
     return (
@@ -33,17 +40,32 @@ function ProtectedAppRoutes() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={<Overview />} />
-        <Route path="/floorplan" element={<FloorPlan />} />
-        <Route path="/monitor" element={<LiveMonitor />} />
-        <Route path="/queue" element={<QueueMonitoring />} />
-        <Route path="/tables" element={<TableManagement />} />
-        <Route path="/analytics" element={<Analytics />} />
-        <Route path="/intelligence" element={<RestaurantIntelligence />} />
-        <Route path="/batch" element={<BatchEvaluation />} />
-        <Route path="/alerts" element={<Alerts />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {isAdminOnly ? (
+          <>
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/settings" replace />} />
+          </>
+        ) : (
+          <>
+            <Route path="/" element={<Overview />} />
+            <Route path="/floorplan" element={<FloorPlan />} />
+            <Route path="/monitor" element={<LiveMonitor />} />
+            <Route path="/queue" element={<QueueMonitoring />} />
+            <Route path="/tables" element={<TableManagement />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/intelligence" element={<RestaurantIntelligence />} />
+            <Route path="/batch" element={<BatchEvaluation />} />
+            <Route path="/annotate" element={<RoleAnnotation />} />
+            <Route path="/events" element={<EventIntelligence />} />
+            <Route path="/waiters" element={<WaiterAnalytics />} />
+            <Route path="/search" element={<VideoSearch />} />
+            <Route path="/incidents" element={<Incidents />} />
+            <Route path="/crm" element={<CrmInsights />} />
+            <Route path="/alerts" element={<Alerts />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </>
+        )}
       </Routes>
     </Layout>
   );

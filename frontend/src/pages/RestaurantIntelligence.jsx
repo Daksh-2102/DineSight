@@ -49,7 +49,7 @@ export function RestaurantIntelligence() {
 
   const [videos, setVideos] = useState([]);
   const [selectedId, setSelectedId] = useState(initialVideo);
-  const [bypassGate, setBypassGate] = useState(false);
+  const [bypassGate, setBypassGate] = useState(true);
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -103,7 +103,7 @@ export function RestaurantIntelligence() {
     setRunning(true);
     setError(null);
     try {
-      const res = await intelligenceService.classifyVideo(selectedId, bypassGate, 40);
+      const res = await intelligenceService.classifyVideo(selectedId, bypassGate, 60);
       setResult(res);
       setStreamNonce(Date.now());
     } catch (err) {
@@ -157,7 +157,7 @@ export function RestaurantIntelligence() {
               onChange={(e) => setBypassGate(e.target.checked)}
               className="rounded border-slate-600 text-blue-500 focus:ring-blue-500"
             />
-            Bypass Step 1 Gate
+            Bypass Step 1 Gate (Overhead CCTV)
           </label>
 
           <button

@@ -6,21 +6,30 @@ thread with video source switching, pause/resume/restart controls, simulated
 video-time event persistence, and isolated session statistics.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import json
+import math
+import os
 import threading
 import time
 from typing import Optional, Union
 import cv2
 
 from backend.app.core.entrance_monitor import EntranceMonitor
+from backend.app.core.intelligence.role_classifier import RoleClassifier
 from backend.app.core.queue_monitor import QueueMonitor
 from backend.app.core.roi_manager import ROIManager
 from backend.app.core.state_engine import TableStateEngine
+from backend.app.core.supervisor.clip_recorder import EventClipRecorder
+from backend.app.core.supervisor.incident_engine import evaluate_events_into_incidents
+from backend.app.core.supervisor.temporal_event_engine import TemporalEventEngine
 from backend.app.core.tracker import ByteTracker
 from backend.app.core.video_catalog import infer_catalog_for_path, load_roi_capabilities
 from backend.app.core.video_reader import VideoReader
 from backend.app.db.connection import SessionLocal, init_db
+from backend.app.db.models import TemporalEventRecord, VideoSegmentRecord
 from backend.app.repositories.session_repository import SessionRepository
+from backend.app.services.audit_service import sync_event_fts
 from backend.app.services.event_adapter import PipelineEventAdapter
 from backend.app.services.live_state_service import LiveStateService
 
@@ -297,6 +306,12 @@ class VisionPipelineWorker:
         peak_occupied = 0
         last_sim_sec = 0.0
         final_status = "STOPPED"
+        cam_id = f"cam_{self.session_id}"[:48]
+        temporal_engine = TemporalEventEngine(camera_id=cam_id, session_id=self.session_id)
+        clip_recorder = EventClipRecorder(pre_seconds=2.5, post_seconds=1.5, buffer_fps=min(12.0, source_fps))
+        role_classifier = RoleClassifier()
+        role_stats = {}
+        live_role_by_track = {}
 
         try:
             while not self._stop_event.is_set():
@@ -304,6 +319,8 @@ class VisionPipelineWorker:
                     self._restart_requested = False
                     reader.restart()
                     tracker.reset()
+                    role_stats.clear()
+                    live_role_by_track.clear()
                     state_engine.reset()
                     if queue_monitor:
                         queue_monitor.reset()
@@ -315,6 +332,7 @@ class VisionPipelineWorker:
                         except Exception:
                             pass
                     event_adapter.reset()
+                    temporal_engine.reset()
                     inf_times_ms.clear()
                     fps_samples.clear()
                     peak_occupied = 0
@@ -389,7 +407,70 @@ class VisionPipelineWorker:
                 )
                 if entrance_monitor is not None:
                     annotated = entrance_monitor.draw_entrance_visuals(annotated)
+
+                # Update live RoleClassifier customer vs waiter counts
+                diag = max(1.0, math.hypot(w, h))
+                live_customers = 0
+                live_waiters = 0
+                live_unknown = 0
+                role_map = {}
+                for trk in person_trks:
+                    tid = int(trk.get("track_id", -1))
+                    if tid < 0:
+                        continue
+                    bx = trk.get("bbox", [0, 0, 0, 0])
+                    cx, cy = (bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0
+                    rs = role_stats.setdefault(
+                        tid, {"frames": 0, "prev": None, "move_sum": 0.0, "min_x": cx, "max_x": cx, "min_y": cy, "max_y": cy}
+                    )
+                    rs["frames"] += 1
+                    rs["min_x"], rs["max_x"] = min(rs["min_x"], cx), max(rs["max_x"], cx)
+                    rs["min_y"], rs["max_y"] = min(rs["min_y"], cy), max(rs["max_y"], cy)
+                    if rs["prev"] is not None:
+                        rs["move_sum"] += math.hypot(cx - rs["prev"][0], cy - rs["prev"][1]) / diag
+                    rs["prev"] = (cx, cy)
+
+                    ctx = {
+                        "observations": rs["frames"],
+                        "mean_norm_displacement": rs["move_sum"] / max(1, rs["frames"] - 1),
+                        "spatial_span_norm": math.hypot(rs["max_x"] - rs["min_x"], rs["max_y"] - rs["min_y"]) / diag,
+                        "tableware_tracks": tableware_items,
+                        "frame_diag": diag,
+                    }
+                    obs_role = role_classifier.classify_person_crop(frame, trk, ctx)
+                    in_tbl = roi_manager.find_table_for_point((int(cx), int(cy)), w, h) is not None
+                    if obs_role.predicted_role == "WAITER":
+                        live_role_by_track[tid] = "STAFF_CANDIDATE"
+                        trk["role"] = "WAITER"
+                        live_waiters += 1
+                    elif obs_role.predicted_role == "CUSTOMER" or in_tbl:
+                        live_role_by_track[tid] = "CUSTOMER_CANDIDATE"
+                        trk["role"] = "CUSTOMER"
+                        live_customers += 1
+                    else:
+                        if live_role_by_track.get(tid) == "STAFF_CANDIDATE":
+                            trk["role"] = "WAITER"
+                            live_waiters += 1
+                        elif live_role_by_track.get(tid) == "CUSTOMER_CANDIDATE":
+                            trk["role"] = "CUSTOMER"
+                            live_customers += 1
+                        else:
+                            live_role_by_track[tid] = "UNKNOWN"
+                            trk["role"] = "UNKNOWN"
+                            live_unknown += 1
+                    role_map[tid] = live_role_by_track[tid]
+
                 annotated = tracker.draw_tracks(annotated, trks, show_center=True)
+                cv2.putText(
+                    annotated,
+                    f"Customers: {live_customers}  |  Waiters: {live_waiters}  |  Tables Occ: {occ_now}/{len(table_states)}",
+                    (14, max(24, h - 14)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.55,
+                    (240, 248, 255),
+                    2,
+                    cv2.LINE_AA,
+                )
 
                 encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), self.jpeg_quality]
                 ret, jpeg_buf = cv2.imencode(".jpg", annotated, encode_param)
@@ -416,6 +497,9 @@ class VisionPipelineWorker:
                     video_duration_sec=round(reader.duration_seconds, 1),
                     progress_pct=progress,
                     mean_inference_ms=round(mean_inf, 1),
+                    customer_count=live_customers,
+                    waiter_count=live_waiters,
+                    unknown_role_count=live_unknown,
                 )
 
                 table_statuses = state_engine.get_all_statuses(now=sim_now)
@@ -428,6 +512,87 @@ class VisionPipelineWorker:
                     current_fps=reader.current_fps,
                     active_customers=len(person_trks),
                 )
+
+                # Non-blocking Module 1 & 4 live temporal event + incident hook
+                try:
+                    clip_recorder.push_frame(frame, sim_now)
+                    frame_utc = session_start_dt + timedelta(seconds=float(sim_now))
+                    t_events = temporal_engine.process_frame_state(
+                        video_time_sec=sim_now,
+                        frame_utc=frame_utc,
+                        tracks=person_trks,
+                        table_statuses=table_statuses,
+                        roi_manager=roi_manager,
+                        frame_width=w,
+                        frame_height=h,
+                        role_by_track=role_map,
+                    )
+                    if t_events:
+                        new_db_events = []
+                        for ev in t_events:
+                            clip_id = None
+                            if ev.event_type in ("CUSTOMER_WAITING_ASSISTANCE", "UNUSUAL_INTERACTION", "CUSTOMER_SEATED", "STAFF_APPROACHED_TABLE", "CUSTOMER_LEFT"):
+                                cm = clip_recorder.save_clip_from_buffer(
+                                    camera_id=cam_id,
+                                    session_id=self.session_id,
+                                    event_ts=ev.start_ts,
+                                    retention_class="routine",
+                                    dedup_scope=f"{ev.table_id or ev.zone_label or 'floor'}:{ev.event_type}",
+                                    ref_time_sec=sim_now,
+                                )
+                                if cm:
+                                    clip_id = cm["clip_id"]
+                                    if not cm.get("reused_existing"):
+                                        db_session.add(
+                                            VideoSegmentRecord(
+                                                clip_id=cm["clip_id"],
+                                                camera_id=cm["camera_id"],
+                                                session_id=cm["session_id"],
+                                                start_ts=cm["start_ts"],
+                                                end_ts=cm["end_ts"],
+                                                duration_sec=cm["duration_sec"],
+                                                file_path=cm["file_path"],
+                                                sha256_checksum=cm["sha256_checksum"],
+                                                file_size_bytes=cm["file_size_bytes"],
+                                                retention_class="routine",
+                                                thumbnails_json=json.dumps(cm["thumbnails"]),
+                                            )
+                                        )
+                                        db_session.flush()
+                            ev_row = TemporalEventRecord(
+                                event_id=ev.event_id,
+                                event_type=ev.event_type,
+                                camera_id=ev.camera_id,
+                                session_id=ev.session_id,
+                                zone_label=ev.zone_label,
+                                table_id=ev.table_id,
+                                track_ids_json=json.dumps(ev.track_ids),
+                                start_ts=ev.start_ts,
+                                end_ts=ev.end_ts,
+                                duration_sec=ev.duration_sec,
+                                method=ev.method,
+                                model_version=ev.model_version,
+                                confidence=ev.confidence,
+                                severity=ev.severity,
+                                system_caption=ev.system_caption,
+                                evidence_json=json.dumps(ev.evidence),
+                                vlm_status="disabled",
+                                clip_id=clip_id,
+                            )
+                            db_session.add(ev_row)
+                            new_db_events.append(ev_row)
+                            sync_event_fts(db_session, ev.event_id, ev.system_caption, tags=f"{ev.event_type} {ev.table_id or ''}")
+                        db_session.commit()
+                        evaluate_events_into_incidents(
+                            db_session,
+                            new_db_events,
+                            queue_length=queue_metrics.get("current_queue_length") if self.queue_supported else None,
+                            queue_supported=self.queue_supported,
+                            camera_id=cam_id,
+                            session_id=self.session_id,
+                        )
+                except Exception:
+                    pass
 
                 if reader.processed_frame_count % 25 == 0:
                     avg_fps = sum(fps_samples[-100:]) / max(1, len(fps_samples[-100:]))

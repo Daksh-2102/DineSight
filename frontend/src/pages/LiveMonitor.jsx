@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { usePolling } from '../hooks/usePolling';
 import { useSystem } from '../context/SystemContext';
 import { videoService } from '../services/videoService';
 import { analyticsService } from '../services/analyticsService';
 import { queueService } from '../services/queueService';
+import { FloorPlan } from './FloorPlan';
+import { TableManagement } from './TableManagement';
+import { QueueMonitoring } from './QueueMonitoring';
+import { VoiceBoxPanel } from '../components/voice/VoiceBoxPanel';
 import {
   Camera,
   Cpu,
@@ -14,6 +19,9 @@ import {
   Square,
   Film,
   Sliders,
+  Map,
+  UtensilsCrossed,
+  Mic,
 } from 'lucide-react';
 
 function formatTimeSec(sec) {
@@ -24,12 +32,22 @@ function formatTimeSec(sec) {
 }
 
 export function LiveMonitor() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') || 'camera';
+  const [activeTab, setActiveTab] = useState(initialTab);
   const {
     activeSessionId,
     setActiveSessionId,
     videoSources,
     refreshSystemState,
   } = useSystem();
+
+  useEffect(() => {
+    const qTab = searchParams.get('tab');
+    if (qTab && ['camera', 'floorplan', 'tables_queue', 'voice_box'].includes(qTab)) {
+      setActiveTab(qTab);
+    }
+  }, [searchParams]);
 
   const fetchOverview = useCallback(() => analyticsService.getOverview(activeSessionId), [activeSessionId]);
   const fetchQueue = useCallback(() => queueService.getCurrentQueue(activeSessionId), [activeSessionId]);
@@ -38,19 +56,24 @@ export function LiveMonitor() {
   const { data: queueData } = usePolling(fetchQueue, 2000);
   const { data: videoStatus, refetch: refetchVideoStatus } = usePolling(videoService.getStatus, 1500);
 
-  const [selectedSourceId, setSelectedSourceId] = useState('cctv_1796713816471');
+  const [selectedSourceId, setSelectedSourceId] = useState(searchParams.get('source') || 'cctv_1796713816471');
   const [selectedPreset, setSelectedPreset] = useState('balanced');
   const [streamError, setStreamError] = useState(false);
   const [actionError, setActionError] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
-    if (videoStatus?.source_id) {
+    const qSrc = searchParams.get('source');
+    if (qSrc && videoSources?.some((s) => s.source_id === qSrc)) {
+      setSelectedSourceId(qSrc);
+      const matched = videoSources.find((s) => s.source_id === qSrc);
+      if (matched?.default_session_id) setActiveSessionId(matched.default_session_id);
+    } else if (videoStatus?.is_live && videoStatus?.source_id) {
       setSelectedSourceId(videoStatus.source_id);
     } else if (videoSources?.length > 0 && !videoSources.some((s) => s.source_id === selectedSourceId)) {
       setSelectedSourceId(videoSources[0].source_id);
     }
-  }, [videoStatus?.source_id, videoSources]);
+  }, [searchParams, videoStatus?.is_live, videoStatus?.source_id, videoSources]);
 
   const isLive = Boolean(videoStatus?.is_live);
   const isPaused = Boolean(videoStatus?.is_paused);
@@ -66,6 +89,8 @@ export function LiveMonitor() {
   const totalFrames = videoStatus?.total_frames ?? 0;
   const meanInfMs = Number(videoStatus?.mean_inference_ms ?? 0.0);
   const customerCount = videoStatus?.customer_count ?? overview?.estimated_customers ?? 0;
+  const waiterCount = videoStatus?.waiter_count ?? 0;
+  const unknownRoleCount = videoStatus?.unknown_role_count ?? 0;
 
   const qSupported = overview?.queue_supported ?? videoStatus?.queue_supported ?? true;
   const eSupported = overview?.entrance_supported ?? videoStatus?.entrance_supported ?? true;
@@ -91,14 +116,31 @@ export function LiveMonitor() {
     }
   }
 
+  async function handleSourceChange(newSourceId) {
+    setSelectedSourceId(newSourceId);
+    const src = videoSources.find((s) => s.source_id === newSourceId);
+    if (src?.default_session_id) {
+      setActiveSessionId(src.default_session_id);
+    }
+    if (isLive) {
+      await runVideoControl(() =>
+        videoService.start({
+          source_id: newSourceId,
+          preset: selectedPreset,
+          loop: false,
+        })
+      );
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header & Pipeline Testing Controls */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Live Computer Vision Monitor</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white">Floor Plan &amp; Live Monitor</h1>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time YOLOv8n + ByteTrack inference, calibrated spatial ROIs, and authenticated video testing controls
+            Watch live YOLOv8 + ByteTrack bounding boxes, inspect calibrated table polygons, and view queue times in one hub
           </p>
         </div>
 
@@ -108,16 +150,16 @@ export function LiveMonitor() {
             <Film className="h-3.5 w-3.5 text-blue-400" />
             <select
               value={selectedSourceId}
-              onChange={(e) => setSelectedSourceId(e.target.value)}
+              onChange={(e) => handleSourceChange(e.target.value)}
               disabled={actionLoading}
-              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer max-w-[260px]"
             >
               {(videoSources.length > 0
                 ? videoSources
                 : [{ source_id: 'cctv_1796713816471', label: '1796713816471.mp4 (6 Tables)' }]
               ).map((src) => (
                 <option key={src.source_id} value={src.source_id} className="bg-slate-950 text-slate-200">
-                  {src.label}
+                  {src.label} ({src.table_count ?? '?'}T{src.queue_supported ? '+Q' : ''}{src.entrance_supported ? '+E' : ''})
                 </option>
               ))}
             </select>
@@ -223,7 +265,49 @@ export function LiveMonitor() {
         </div>
       )}
 
+      {/* Unified Operations Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+        {[
+          { id: 'camera', label: 'Live Camera Stream', icon: Camera },
+          { id: 'floorplan', label: 'Interactive SVG Floor Plan', icon: Map },
+          { id: 'tables_queue', label: 'Tables & Queue Status', icon: UtensilsCrossed },
+          { id: 'voice_box', label: 'IoT Table Voice Box', icon: Mic },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setSearchParams(tab.id === 'camera' ? {} : { tab: tab.id });
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === 'floorplan' && <FloorPlan />}
+
+      {activeTab === 'tables_queue' && (
+        <div className="space-y-8">
+          <TableManagement />
+          <QueueMonitoring />
+        </div>
+      )}
+
+      {activeTab === 'voice_box' && <VoiceBoxPanel />}
+
       {/* Primary Video Feed + Sidebar */}
+      {activeTab === 'camera' && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 ds-card overflow-hidden flex flex-col">
           {/* Video Header bar */}
@@ -339,8 +423,20 @@ export function LiveMonitor() {
               </div>
 
               <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
-                <span className="text-slate-400">Tracked Persons (Current Frame)</span>
-                <span className="font-mono font-bold text-cyan-300">{customerCount}</span>
+                <span className="text-slate-400">Customers Detected</span>
+                <span className="font-mono font-bold text-emerald-300">{customerCount}</span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
+                <span className="text-slate-400">Waiters Detected</span>
+                <span className={`font-mono font-bold ${waiterCount > 0 ? 'text-amber-300' : 'text-slate-400'}`}>
+                  {waiterCount > 0 ? `${waiterCount} active` : 'None in view'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
+                <span className="text-slate-400">Unidentified Tracks</span>
+                <span className="font-mono text-slate-300">{unknownRoleCount}</span>
               </div>
 
               <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
@@ -398,6 +494,7 @@ export function LiveMonitor() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

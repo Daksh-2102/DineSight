@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "description": "ccvt4.mp4 - Empty cafe interior (4 tables)",
+  "video_source": "ccvt4.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Front Center Round)",
+      "polygon": [
+        [
+          0.2,
+          0.56
+        ],
+        [
+          0.52,
+          0.56
+        ],
+        [
+          0.52,
+          0.92
+        ],
+        [
+          0.2,
+          0.92
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Front Left Round)",
+      "polygon": [
+        [
+          0.0,
+          0.55
+        ],
+        [
+          0.2,
+          0.55
+        ],
+        [
+          0.2,
+          0.88
+        ],
+        [
+          0.0,
+          0.88
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Front Right Wood)",
+      "polygon": [
+        [
+          0.75,
+          0.54
+        ],
+        [
+          0.99,
+          0.54
+        ],
+        [
+          0.99,
+          0.92
+        ],
+        [
+          0.75,
+          0.92
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Mid Right Wood)",
+      "polygon": [
+        [
+          0.58,
+          0.5
+        ],
+        [
+          0.78,
+          0.5
+        ],
+        [
+          0.78,
+          0.82
+        ],
+        [
+          0.58,
+          0.82
+        ]
+      ],
+      "max_capacity": 4
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

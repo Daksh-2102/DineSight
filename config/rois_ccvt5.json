@@ -1,0 +1,105 @@
+{
+  "version": "1.0",
+  "description": "ccvt5.mp4 - Patio alley restaurant (4 tables)",
+  "video_source": "ccvt5.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Front Left Patio)",
+      "polygon": [
+        [
+          0.32,
+          0.65
+        ],
+        [
+          0.56,
+          0.65
+        ],
+        [
+          0.56,
+          0.96
+        ],
+        [
+          0.32,
+          0.96
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Mid Left Patio)",
+      "polygon": [
+        [
+          0.46,
+          0.54
+        ],
+        [
+          0.62,
+          0.54
+        ],
+        [
+          0.62,
+          0.78
+        ],
+        [
+          0.46,
+          0.78
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Front Right Occupied)",
+      "polygon": [
+        [
+          0.72,
+          0.64
+        ],
+        [
+          0.94,
+          0.64
+        ],
+        [
+          0.94,
+          0.98
+        ],
+        [
+          0.72,
+          0.98
+        ]
+      ],
+      "max_capacity": 4
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Mid Right Occupied)",
+      "polygon": [
+        [
+          0.74,
+          0.48
+        ],
+        [
+          0.89,
+          0.48
+        ],
+        [
+          0.89,
+          0.64
+        ],
+        [
+          0.74,
+          0.64
+        ]
+      ],
+      "max_capacity": 2
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

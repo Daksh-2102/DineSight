@@ -19,10 +19,10 @@
   "scene_classification": {
     "video_path": "data/sample_videos/pedestrians_surveillance.mp4",
     "label": "NON_RESTAURANT",
-    "confidence": 0.9588,
-    "consistency": 0.875,
-    "p_restaurant_mean": 0.0412,
-    "p_non_restaurant_mean": 0.9588,
+    "confidence": 0.9832,
+    "consistency": 1.0,
+    "p_restaurant_mean": 0.0168,
+    "p_non_restaurant_mean": 0.9832,
     "sampled_frames_evaluated": 16,
     "duplicates_skipped": 0,
     "total_video_frames": 795,
@@ -30,16 +30,16 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 1.711,
+    "processing_time_sec": 7.692,
     "frame_predictions": [
       {
         "frame_index": 0,
         "timestamp_sec": 0.0,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9773,
-        "p_restaurant": 0.0227,
-        "p_non_restaurant": 0.9773,
-        "raw_signal": 0.1029,
+        "confidence": 0.9896,
+        "p_restaurant": 0.0104,
+        "p_non_restaurant": 0.9896,
+        "raw_signal": 0.2591,
         "top_clues": [
           [
             "unicycle",
@@ -67,10 +67,10 @@
         "frame_index": 25,
         "timestamp_sec": 2.5,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9305,
-        "p_restaurant": 0.0694,
-        "p_non_restaurant": 0.9305,
-        "raw_signal": 0.0337,
+        "confidence": 0.9927,
+        "p_restaurant": 0.0073,
+        "p_non_restaurant": 0.9927,
+        "raw_signal": 0.3945,
         "top_clues": [
           [
             "unicycle",
@@ -97,11 +97,11 @@
       {
         "frame_index": 51,
         "timestamp_sec": 5.1,
-        "label": "UNCERTAIN",
-        "confidence": 0.9576,
-        "p_restaurant": 0.0424,
-        "p_non_restaurant": 0.9576,
-        "raw_signal": 0.0226,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.99,
+        "p_restaurant": 0.01,
+        "p_non_restaurant": 0.99,
+        "raw_signal": 0.1366,
         "top_clues": [
           [
             "crutch",
@@ -129,10 +129,10 @@
         "frame_index": 76,
         "timestamp_sec": 7.6,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9673,
-        "p_restaurant": 0.0327,
-        "p_non_restaurant": 0.9673,
-        "raw_signal": 0.0798,
+        "confidence": 0.9777,
+        "p_restaurant": 0.0223,
+        "p_non_restaurant": 0.9777,
+        "raw_signal": 0.228,
         "top_clues": [
           [
             "unicycle",
@@ -160,10 +160,10 @@
         "frame_index": 102,
         "timestamp_sec": 10.2,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9308,
-        "p_restaurant": 0.0692,
-        "p_non_restaurant": 0.9308,
-        "raw_signal": 0.0407,
+        "confidence": 0.9565,
+        "p_restaurant": 0.0435,
+        "p_non_restaurant": 0.9565,
+        "raw_signal": 0.1519,
         "top_clues": [
           [
             "crutch",
@@ -191,10 +191,10 @@
         "frame_index": 128,
         "timestamp_sec": 12.8,
         "label": "NON_RESTAURANT",
-        "confidence": 0.97,
-        "p_restaurant": 0.03,
-        "p_non_restaurant": 0.97,
-        "raw_signal": 0.0647,
+        "confidence": 0.9794,
+        "p_restaurant": 0.0206,
+        "p_non_restaurant": 0.9794,
+        "raw_signal": 0.2302,
         "top_clues": [
           [
             "unicycle",
@@ -222,10 +222,10 @@
         "frame_index": 153,
         "timestamp_sec": 15.3,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9476,
-        "p_restaurant": 0.0524,
-        "p_non_restaurant": 0.9476,
-        "raw_signal": 0.04,
+        "confidence": 0.9934,
+        "p_restaurant": 0.0066,
+        "p_non_restaurant": 0.9934,
+        "raw_signal": 0.4059,
         "top_clues": [
           [
             "unicycle",
@@ -253,10 +253,10 @@
         "frame_index": 179,
         "timestamp_sec": 17.9,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9495,
-        "p_restaurant": 0.0505,
-        "p_non_restaurant": 0.9495,
-        "raw_signal": 0.0271,
+        "confidence": 0.9908,
+        "p_restaurant": 0.0091,
+        "p_non_restaurant": 0.9908,
+        "raw_signal": 0.2305,
         "top_clues": [
           [
             "unicycle",
@@ -284,10 +284,10 @@
         "frame_index": 204,
         "timestamp_sec": 20.4,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9492,
-        "p_restaurant": 0.0508,
-        "p_non_restaurant": 0.9492,
-        "raw_signal": 0.0462,
+        "confidence": 0.9812,
+        "p_restaurant": 0.0188,
+        "p_non_restaurant": 0.9812,
+        "raw_signal": 0.1854,
         "top_clues": [
           [
             "pole",
@@ -314,11 +314,11 @@
       {
         "frame_index": 230,
         "timestamp_sec": 23.0,
-        "label": "UNCERTAIN",
-        "confidence": 0.9575,
-        "p_restaurant": 0.0424,
-        "p_non_restaurant": 0.9575,
-        "raw_signal": 0.0222,
+        "label": "NON_RESTAURANT",
+        "confidence": 0.9804,
+        "p_restaurant": 0.0196,
+        "p_non_restaurant": 0.9804,
+        "raw_signal": 0.0642,
         "top_clues": [
           [
             "tripod",
@@ -346,10 +346,10 @@
         "frame_index": 256,
         "timestamp_sec": 25.6,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9467,
-        "p_restaurant": 0.0533,
-        "p_non_restaurant": 0.9467,
-        "raw_signal": 0.0333,
+        "confidence": 0.9715,
+        "p_restaurant": 0.0285,
+        "p_non_restaurant": 0.9715,
+        "raw_signal": 0.0954,
         "top_clues": [
           [
             "tripod",
@@ -377,10 +377,10 @@
         "frame_index": 281,
         "timestamp_sec": 28.1,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9789,
-        "p_restaurant": 0.0211,
-        "p_non_restaurant": 0.9789,
-        "raw_signal": 0.0781,
+        "confidence": 0.9842,
+        "p_restaurant": 0.0158,
+        "p_non_restaurant": 0.9842,
+        "raw_signal": 0.135,
         "top_clues": [
           [
             "pole",
@@ -408,10 +408,10 @@
         "frame_index": 307,
         "timestamp_sec": 30.7,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9642,
-        "p_restaurant": 0.0358,
-        "p_non_restaurant": 0.9642,
-        "raw_signal": 0.0429,
+        "confidence": 0.9846,
+        "p_restaurant": 0.0154,
+        "p_non_restaurant": 0.9846,
+        "raw_signal": 0.1378,
         "top_clues": [
           [
             "pole",
@@ -439,10 +439,10 @@
         "frame_index": 332,
         "timestamp_sec": 33.2,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9782,
-        "p_restaurant": 0.0218,
-        "p_non_restaurant": 0.9782,
-        "raw_signal": 0.0989,
+        "confidence": 0.9807,
+        "p_restaurant": 0.0193,
+        "p_non_restaurant": 0.9807,
+        "raw_signal": 0.1664,
         "top_clues": [
           [
             "crutch",
@@ -470,10 +470,10 @@
         "frame_index": 358,
         "timestamp_sec": 35.8,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9716,
-        "p_restaurant": 0.0284,
-        "p_non_restaurant": 0.9716,
-        "raw_signal": 0.0521,
+        "confidence": 0.9937,
+        "p_restaurant": 0.0063,
+        "p_non_restaurant": 0.9937,
+        "raw_signal": 0.3056,
         "top_clues": [
           [
             "unicycle",
@@ -501,10 +501,10 @@
         "frame_index": 384,
         "timestamp_sec": 38.4,
         "label": "NON_RESTAURANT",
-        "confidence": 0.9643,
-        "p_restaurant": 0.0357,
-        "p_non_restaurant": 0.9643,
-        "raw_signal": 0.0365,
+        "confidence": 0.9842,
+        "p_restaurant": 0.0158,
+        "p_non_restaurant": 0.9842,
+        "raw_signal": 0.1262,
         "top_clues": [
           [
             "pole",
@@ -532,14 +532,14 @@
   },
   "occupancy_classification": {
     "label": "NOT_APPLICABLE",
-    "confidence": 0.9588,
+    "confidence": 0.9832,
     "skipped_reason": "Scene gate returned NON_RESTAURANT (strict hierarchy)."
   },
   "tracking_and_roles": {
     "processed_frames": 10,
     "segment_start_frame": 392,
-    "processing_fps": 177.5,
-    "inference_time_sec": 0.056,
+    "processing_fps": 132.14,
+    "inference_time_sec": 0.076,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -550,5 +550,5 @@
     "annotated_video_path": "evaluation/results\\annotated_videos\\sample_pedestrians_annotated.mp4",
     "track_summaries": []
   },
-  "total_processing_time_sec": 2.477
+  "total_processing_time_sec": 8.573
 }

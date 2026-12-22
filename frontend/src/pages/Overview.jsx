@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useSystem } from '../context/SystemContext';
 import { analyticsService } from '../services/analyticsService';
+import { supervisorService } from '../services/supervisorService';
 import { tableService } from '../services/tableService';
 import { eventService } from '../services/eventService';
 import { usePolling } from '../hooks/usePolling';
@@ -16,6 +17,10 @@ import {
   TrendingUp,
   ArrowRight,
   DoorOpen,
+  Sparkles,
+  Award,
+  AlertTriangle,
+  Film,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -43,6 +48,10 @@ export function Overview() {
   const { data: occupancyHist } = usePolling(fetchOccHist, 10000);
   const { data: utilization } = usePolling(fetchUtil, 10000);
   const { data: recentEvents } = usePolling(fetchEvents, 5000);
+  const fetchMgr = useCallback(() => supervisorService.getManagerInsights().catch(() => null), []);
+  const { data: mgrInsights } = usePolling(fetchMgr, 8000);
+  const brief = mgrInsights?.brief || {};
+  const allRecordings = mgrInsights?.recordings || [];
 
   const chartData = (occupancyHist?.items || [])
     .slice()
@@ -184,7 +193,7 @@ export function Overview() {
               Dining Floor Status ({activeSessionId || 'Active Session'})
             </h2>
             <Link
-              to="/floorplan"
+              to="/monitor?tab=floorplan"
               className="text-xs font-medium text-blue-400 hover:text-blue-300 flex items-center gap-1 transition-colors"
             >
               <span>Open Floor Plan</span>
@@ -313,6 +322,163 @@ export function Overview() {
           </div>
         </div>
       </div>
+
+      {/* Clear Walkthrough Cards for AI Supervisor Points 1 & 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Link
+          to="/events"
+          className="ds-card p-5 border border-purple-500/25 hover:border-purple-400/50 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-300">
+              <Sparkles className="h-4 w-4" />
+              Point 1 • Smart Video Analytics, Fights &amp; VLM
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-500 group-hover:text-purple-300 transition-colors" />
+          </div>
+          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+            Analyzes 17-keypoint posture (standing, seated, crouching), flags rapid altercation spikes across dining counters &amp; floor, generates evidence MP4 clips, and explains the scene with local SmolVLM-256M.
+          </p>
+        </Link>
+
+        <Link
+          to="/waiters"
+          className="ds-card p-5 border border-blue-500/25 hover:border-blue-400/50 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-300">
+              <Award className="h-4 w-4" />
+              Point 2 • Waiter Tracking, WSQI &amp; RSQI
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-500 group-hover:text-blue-300 transition-colors" />
+          </div>
+          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+            Tracks anonymous staff movements (`S-IDs`), measures first-approach delay and service revisits across calibrated tables, and derives audited WSQI &amp; overall RSQI scores.
+          </p>
+        </Link>
+      </div>
+
+      {/* Manager Action Brief + Customer/Waiter Inventory Across ALL Project Recordings */}
+      {mgrInsights && (
+        <div className="ds-card p-5 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Film className="h-4 w-4 text-blue-400" />
+                Manager Command Summary Across All {brief.total_recordings ?? allRecordings.length} Recordings
+              </h2>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Instant visibility into detected customers, active waiters (where visible), fight/unusual alerts, and service quality (RSQI)
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Customers Detected: {brief.total_customers_detected ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Waiters Detected: {brief.total_waiters_detected ?? 0} (across {brief.videos_with_waiters ?? 0} videos)
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                Open Incidents: {brief.open_incidents ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                RSQI: {brief.rsqi_score ?? 'N/A'}
+              </span>
+            </div>
+          </div>
+
+          {/* Recommended Next Actions for Floor Manager */}
+          {(brief.recommended_actions || []).length > 0 && (
+            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Manager Action Highlights
+              </div>
+              {brief.recommended_actions.map((act, i) => (
+                <p key={i} className="text-xs text-slate-300">
+                  • {act}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {/* Complete Recording Table */}
+          <div className="overflow-x-auto max-h-96 overflow-y-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-slate-950/95 border-b border-slate-800 text-slate-400 text-[10px] uppercase">
+                <tr>
+                  <th className="py-2 pr-3">Video Recording</th>
+                  <th className="py-2 pr-3">Scene / Occupancy</th>
+                  <th className="py-2 pr-3">Customers</th>
+                  <th className="py-2 pr-3">Waiters</th>
+                  <th className="py-2 pr-3">Zones</th>
+                  <th className="py-2 pr-3">Manager Insight</th>
+                  <th className="py-2 text-right">Open In</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {allRecordings.map((r) => (
+                  <tr key={r.source_id} className="hover:bg-slate-900/40">
+                    <td className="py-2.5 pr-3">
+                      <div className="font-semibold text-slate-200 flex items-center gap-1.5">
+                        {r.filename}
+                        {r.is_live && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-mono">
+                            LIVE
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-mono text-slate-500">{r.source_id}</div>
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[10px]">
+                      <span className={`px-2 py-0.5 rounded-full ${r.scene_label === 'NON_RESTAURANT' ? 'bg-slate-800 text-slate-400' : 'bg-blue-500/15 text-blue-300'}`}>
+                        {r.scene_label}
+                      </span>{' '}
+                      <span className="text-slate-400">{r.occupancy_label}</span>
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono font-bold text-emerald-300">
+                      {r.scene_label === 'NON_RESTAURANT' ? 'N/A' : r.customer_count}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono">
+                      {r.scene_label === 'NON_RESTAURANT' ? (
+                        <span className="text-slate-500">N/A</span>
+                      ) : r.waiter_count > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-bold">
+                          {r.waiter_count} waiter(s)
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 text-[11px]">None in view</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[10px] text-slate-300">
+                      {r.table_count}T{r.queue_supported ? '+Q' : ''}{r.entrance_supported ? '+E' : ''}
+                    </td>
+                    <td className="py-2.5 pr-3 text-[11px]">
+                      <span className={r.unusual_flagged ? 'text-rose-300 font-semibold' : 'text-slate-300'}>
+                        {r.insight}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right whitespace-nowrap space-x-1.5">
+                      <Link
+                        to={`/monitor?source=${encodeURIComponent(r.source_id)}`}
+                        className="px-2 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 text-[10px] font-semibold"
+                      >
+                        Floor &amp; Cam
+                      </Link>
+                      <Link
+                        to={`/events?video=${encodeURIComponent(r.supervisor_video_id)}`}
+                        className="px-2 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-[10px] font-semibold"
+                      >
+                        Behavior &amp; VLM
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Recent Operational Events Table */}
       <div className="ds-card p-5">

@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated ROIs for ccvt8.mp4 (596x336 busy dining room w/ multiple waiters & seated couples)",
+  "video_source": "ccvt8.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Front-Center Couple)",
+      "polygon": [[0.23, 0.55], [0.54, 0.55], [0.54, 0.94], [0.23, 0.94]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Center-Right Occupied Table)",
+      "polygon": [[0.50, 0.52], [0.77, 0.52], [0.77, 0.80], [0.50, 0.80]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Left Wing Occupied Table)",
+      "polygon": [[0.03, 0.45], [0.24, 0.45], [0.24, 0.72], [0.03, 0.72]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Center-Back Table)",
+      "polygon": [[0.26, 0.45], [0.43, 0.45], [0.43, 0.63], [0.26, 0.63]],
+      "max_capacity": 2
+    }
+  ],
+  "counter": null,
+  "queue": null,
+  "entrance": null
+}

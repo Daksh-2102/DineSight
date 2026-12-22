@@ -1,0 +1,126 @@
+{
+  "version": "1.0",
+  "description": "ccvt10.mp4 - Modern lounge bar & 4 tables",
+  "video_source": "ccvt10.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Left Window Table)",
+      "polygon": [
+        [
+          0.32,
+          0.44
+        ],
+        [
+          0.46,
+          0.44
+        ],
+        [
+          0.46,
+          0.66
+        ],
+        [
+          0.32,
+          0.66
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Back Planter Table)",
+      "polygon": [
+        [
+          0.51,
+          0.36
+        ],
+        [
+          0.62,
+          0.36
+        ],
+        [
+          0.62,
+          0.52
+        ],
+        [
+          0.51,
+          0.52
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Center Floor Table)",
+      "polygon": [
+        [
+          0.54,
+          0.54
+        ],
+        [
+          0.7,
+          0.54
+        ],
+        [
+          0.7,
+          0.76
+        ],
+        [
+          0.54,
+          0.76
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T4",
+      "name": "T4 (Front Right Table)",
+      "polygon": [
+        [
+          0.71,
+          0.64
+        ],
+        [
+          0.92,
+          0.64
+        ],
+        [
+          0.92,
+          0.92
+        ],
+        [
+          0.71,
+          0.92
+        ]
+      ],
+      "max_capacity": 2
+    }
+  ],
+  "counter": {
+    "id": "bar_counter",
+    "name": "Bar Counter",
+    "polygon": [
+      [
+        0.74,
+        0.28
+      ],
+      [
+        0.99,
+        0.28
+      ],
+      [
+        0.99,
+        0.66
+      ],
+      [
+        0.74,
+        0.66
+      ]
+    ]
+  },
+  "queue": null,
+  "entrance": null
+}

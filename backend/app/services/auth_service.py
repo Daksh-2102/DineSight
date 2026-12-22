@@ -123,9 +123,8 @@ def authenticate_user(db: Session, username: str, password: str) -> Optional[Use
 
 def seed_default_users(db: Session) -> None:
     """
-    Ensure local demonstration 'owner' and 'manager' accounts exist in SQLite.
-    Passwords are always stored hashed (PBKDF2-HMAC-SHA256); defaults can be
-    overridden via DINESIGHT_OWNER_PASSWORD / DINESIGHT_MANAGER_PASSWORD env vars.
+    Ensure local demonstration 'owner', 'manager', and optional 'administrator' accounts
+    exist in SQLite with PBKDF2-HMAC-SHA256 salted password hashes.
     """
     defaults = [
         (
@@ -139,6 +138,12 @@ def seed_default_users(db: Session) -> None:
             os.getenv("DINESIGHT_MANAGER_PASSWORD", "manager123"),
             "manager",
             "Floor Operations Manager",
+        ),
+        (
+            "admin",
+            os.getenv("DINESIGHT_ADMIN_PASSWORD", "admin123"),
+            "administrator",
+            "Authorized Technical Administrator",
         ),
     ]
     created_any = False

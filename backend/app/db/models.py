@@ -196,8 +196,9 @@ class UserAccount(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
-    role: Mapped[str] = mapped_column(String(24), nullable=False, default="manager")  # "owner" | "manager"
+    role: Mapped[str] = mapped_column(String(24), nullable=False, default="manager")  # "owner" | "manager" | "administrator"
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    camera_permissions_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # NULL => all cameras
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -294,3 +295,271 @@ class IntelligenceEvaluationRecord(Base):
         default=utc_now,
         index=True,
     )
+
+
+# ---------------------------------------------------------------------------
+# SRS Extended Entities (Phases 2-6: M1-M6, SEC, STO)
+# ---------------------------------------------------------------------------
+
+
+class CameraSource(Base):
+    """Registered CCTV/recorded camera source with timezone and ROI mapping (FR-03)."""
+    __tablename__ = "camera_sources"
+
+    camera_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    source_uri: Mapped[str] = mapped_column(String(256), nullable=False)
+    timezone_name: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
+    roi_config_path: Mapped[str] = mapped_column(String(256), nullable=False, default="config/rois.json")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class ZoneDefinition(Base):
+    """Persisted ROI zone with explicit reliably_visible flag (FR-06)."""
+    __tablename__ = "zone_definitions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(64), nullable=False)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)  # table | entrance | queue | service | waiting
+    polygon_json: Mapped[str] = mapped_column(Text, nullable=False)
+    reliably_visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class TrackSessionRecord(Base):
+    """Session-scoped anonymous track record with audited manual role override (FR-18, FR-23)."""
+    __tablename__ = "track_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    raw_track_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    anonymous_label: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # e.g. S-3 or C-5
+    role_label: Mapped[str] = mapped_column(String(32), nullable=False, default="UNKNOWN")  # STAFF_CANDIDATE | CUSTOMER_CANDIDATE | UNKNOWN
+    label_source: Mapped[str] = mapped_column(String(32), nullable=False, default="heuristic")  # heuristic | manual_override
+    manual_override_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    observation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    observation_coverage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    quality_flag: Mapped[str] = mapped_column(String(32), nullable=False, default="ok")
+    assigned_section: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class VideoSegmentRecord(Base):
+    """Event-triggered video clip reference with SHA-256 checksum & retention class (FR-14, FR-59, FR-60)."""
+    __tablename__ = "video_segments"
+
+    clip_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    start_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    file_path: Mapped[str] = mapped_column(String(256), nullable=False)
+    sha256_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    retention_class: Mapped[str] = mapped_column(String(32), nullable=False, default="routine")  # routine | verified_incident
+    thumbnails_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_purged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+
+
+class TemporalEventRecord(Base):
+    """Structured temporal event emitted by Module 1 TemporalEventEngine (FR-11 to FR-15, FR-30)."""
+    __tablename__ = "temporal_events"
+
+    event_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    zone_label: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    table_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True)
+    track_ids_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    start_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    end_ts: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_sec: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    method: Mapped[str] = mapped_column(String(32), nullable=False, default="rule")  # rule | candidate_rule | vlm_hypothesis
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False, default="temporal_rules_v1")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    severity: Mapped[str] = mapped_column(String(24), nullable=False, default="Informational")
+    system_caption: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    vlm_description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    vlm_model_name: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    vlm_model_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    vlm_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    vlm_status: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    clip_id: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        ForeignKey("video_segments.clip_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+
+
+class ServiceMetricRecord(Base):
+    """Persisted waiter service indicators and WSQI/RSQI indices with coverage & CI (FR-19 to FR-29)."""
+    __tablename__ = "service_metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    period_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    scope: Mapped[str] = mapped_column(String(24), nullable=False)  # staff_track | restaurant
+    track_label: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True)
+    metric_name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    coverage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    observation_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    quality_flag: Mapped[str] = mapped_column(String(32), nullable=False, default="ok")  # ok | insufficient_data | estimated
+    ci_low: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ci_high: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    config_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1.0.0")
+    payload_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class IndexConfigurationVersion(Base):
+    """Versioned WSQI/RSQI weights & thresholds managed exclusively by Owner (FR-24, App. B)."""
+    __tablename__ = "index_configurations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    version: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    wsqi_weights_json: Mapped[str] = mapped_column(Text, nullable=False)
+    rsqi_weights_json: Mapped[str] = mapped_column(Text, nullable=False)
+    thresholds_json: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="system")
+    change_note: Mapped[str] = mapped_column(Text, nullable=False, default="Initial illustrative SRS placeholders")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class OperationalIncidentRecord(Base):
+    """Rule/model candidate operational incident with neutral wording & human lifecycle (FR-39 to FR-47)."""
+    __tablename__ = "incidents"
+
+    incident_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(24), nullable=False, default="Low", index=True)  # Informational | Low | Medium | High | Critical
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="Candidate", index=True)  # Candidate | Uncertain | Verified | False Positive
+    workflow_state: Mapped[str] = mapped_column(String(24), nullable=False, default="open")  # open | acknowledged | dismissed | escalated
+    neutral_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    neutral_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    zone_label: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    trigger_rule: Mapped[str] = mapped_column(String(128), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False, default="incident_rules_v1")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    recurrence_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    clip_id: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        ForeignKey("video_segments.clip_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    evidence_event_ids_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    outcome_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    escalated_to_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class AuditLogEntry(Base):
+    """Append-only audit log for logins, playback, exports, incident actions, weights, purges (NFR-09)."""
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    actor_username: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor_role: Mapped[str] = mapped_column(String(24), nullable=False)
+    action: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    old_state_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    new_state_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+
+
+class CrmRecordEntry(Base):
+    """Optional vendor-neutral pseudonymized CRM feedback/complaint/reservation entry (FR-49 to FR-52)."""
+    __tablename__ = "crm_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    record_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # feedback | complaint | reservation
+    pseudonym_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    table_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True)
+    rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    event_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    source_name: Mapped[str] = mapped_column(String(64), nullable=False, default="csv_import")
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class ModelRegistryEntry(Base):
+    """Registered models with version, license, status and notes (NFR-12, NFR-14)."""
+    __tablename__ = "model_registry"
+
+    model_name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    capability: Mapped[str] = mapped_column(String(64), nullable=False)
+    license_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
+    device: Mapped[str] = mapped_column(String(32), nullable=False, default="CPU")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class RetentionPolicyConfig(Base):
+    """System-wide retention & optional feature flags persisted by Owner/Admin (NFR-11, FR-46, FR-49)."""
+    __tablename__ = "retention_policies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    routine_clip_days: Mapped[int] = mapped_column(Integer, nullable=False, default=14)
+    verified_incident_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90)
+    event_audit_months: Mapped[int] = mapped_column(Integer, nullable=False, default=12)
+    min_free_disk_mb: Mapped[int] = mapped_column(Integer, nullable=False, default=512)
+    crm_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    vlm_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    vlm_hourly_cap: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
+    smtp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    smtp_recipient: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class SearchFeedbackRecord(Base):
+    """User relevance feedback on search queries for evaluation (UC-06)."""
+    __tablename__ = "search_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    query_text: Mapped[str] = mapped_column(String(256), nullable=False)
+    event_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    relevant: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    actor_username: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class VoiceBoxRequestRecord(Base):
+    """IoT table voice-box command, order & service request (Point 6)."""
+    __tablename__ = "voice_box_requests"
+
+    request_id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
+    device_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    camera_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    table_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    raw_transcript: Mapped[str] = mapped_column(Text, nullable=False)
+    intent: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    parsed_items_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    priority: Mapped[str] = mapped_column(String(16), nullable=False, default="normal")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending", index=True)
+    source_mode: Mapped[str] = mapped_column(String(24), nullable=False, default="iot_voice_box")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.85)
+    response_time_sec: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    handled_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, index=True)
+    acknowledged_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    fulfilled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

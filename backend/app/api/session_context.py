@@ -9,7 +9,7 @@ historical/sample records across video sessions.
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from backend.app.core.video_catalog import load_roi_capabilities
+from backend.app.core.video_catalog import load_roi_capabilities, resolve_roi_for_session
 from backend.app.repositories.session_repository import SessionRepository
 
 
@@ -61,10 +61,13 @@ def resolve_session_context(
         roi_path = runtime.get("roi_config_path")
     elif sess_row and sess_row.roi_config_path:
         roi_path = sess_row.roi_config_path
-    elif target_session_id == "CCTV_1796713816471":
-        roi_path = "config/rois_1796713816471.json"
-    elif target_session_id in ("LEGACY_SESSION", "SAMPLE_RESTAURANT_CCTV"):
-        roi_path = "config/rois.json"
+    elif target_session_id:
+        roi_path = resolve_roi_for_session(target_session_id)
+        if not roi_path:
+            if target_session_id == "CCTV_1796713816471":
+                roi_path = "config/rois_1796713816471.json"
+            elif target_session_id in ("LEGACY_SESSION", "SAMPLE_RESTAURANT_CCTV"):
+                roi_path = "config/rois.json"
 
     table_ids: Optional[List[str]] = None
     queue_supported = True

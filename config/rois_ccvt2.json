@@ -1,0 +1,135 @@
+{
+  "version": "1.0",
+  "description": "ccvt2.mp4 - Narrow bistro aisle w/ bar & 3 booths",
+  "video_source": "ccvt2.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": true,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Foreground 2-Seater)",
+      "polygon": [
+        [
+          0.52,
+          0.7
+        ],
+        [
+          0.82,
+          0.7
+        ],
+        [
+          0.82,
+          0.98
+        ],
+        [
+          0.52,
+          0.98
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Center Occupied Couple)",
+      "polygon": [
+        [
+          0.48,
+          0.42
+        ],
+        [
+          0.78,
+          0.42
+        ],
+        [
+          0.78,
+          0.68
+        ],
+        [
+          0.48,
+          0.68
+        ]
+      ],
+      "max_capacity": 2
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Back Door Table)",
+      "polygon": [
+        [
+          0.52,
+          0.26
+        ],
+        [
+          0.7,
+          0.26
+        ],
+        [
+          0.7,
+          0.41
+        ],
+        [
+          0.52,
+          0.41
+        ]
+      ],
+      "max_capacity": 2
+    }
+  ],
+  "counter": {
+    "id": "bar_counter",
+    "name": "Bar Counter",
+    "polygon": [
+      [
+        0.22,
+        0.14
+      ],
+      [
+        0.44,
+        0.14
+      ],
+      [
+        0.44,
+        0.72
+      ],
+      [
+        0.22,
+        0.72
+      ]
+    ]
+  },
+  "queue": null,
+  "entrance": {
+    "id": "glass_door",
+    "name": "Street Door",
+    "polygon": [
+      [
+        0.45,
+        0.02
+      ],
+      [
+        0.68,
+        0.02
+      ],
+      [
+        0.68,
+        0.24
+      ],
+      [
+        0.45,
+        0.24
+      ]
+    ],
+    "tripwire": [
+      [
+        0.46,
+        0.18
+      ],
+      [
+        0.67,
+        0.18
+      ]
+    ],
+    "entry_direction": "down"
+  }
+}

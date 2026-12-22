@@ -6,6 +6,7 @@ Occupancy Classification, Step 3/4 Role Tracking, and single-worker sequential
 batch evaluation without touching historical operational analytics.
 """
 
+import csv
 from datetime import datetime, timezone
 import json
 import os
@@ -30,6 +31,7 @@ from backend.app.core.intelligence.scene_classifier import (
     SceneLabel,
 )
 from backend.app.core.tracker import ByteTracker
+from backend.app.core.video_catalog import VIDEO_CATALOG
 from backend.app.db.connection import SessionLocal, get_db
 from backend.app.db.models import IntelligenceEvaluationRecord
 from evaluation.batch_evaluate import (
@@ -38,6 +40,10 @@ from evaluation.batch_evaluate import (
     _run_tracking_and_annotate,
     run_batch_evaluation,
 )
+from dataset.audit_role_annotations import audit_role_crops_and_drafts
+from dataset.prepare_role_crops import save_role_annotation_updates
+
+ROLE_LABELING_CSV = "dataset/role_crops/role_labeling_sheet.csv"
 
 router = APIRouter(prefix="/intelligence", tags=["Restaurant Intelligence"])
 
@@ -75,24 +81,46 @@ _BATCH_STATE: Dict[str, Any] = {
 class ClassifyVideoRequest(BaseModel):
     video_id: str = Field(..., min_length=1, max_length=64, description="Whitelisted manifest video_id")
     bypass_scene_gate: bool = Field(default=False, description="Run Steps 2-4 even if Step 1 predicts NON_RESTAURANT")
-    max_annotated_frames: int = Field(default=40, ge=5, le=120)
+    max_annotated_frames: int = Field(default=60, ge=5, le=120)
 
 
 class BatchStartRequest(BaseModel):
     bypass_scene_gate: bool = Field(default=False)
-    max_annotated_frames: int = Field(default=40, ge=5, le=120)
+    max_annotated_frames: int = Field(default=60, ge=5, le=120)
     sample_interval_sec: float = Field(default=2.0, ge=0.5, le=10.0)
 
 
 def _load_allowed_video_catalog() -> Dict[str, Dict[str, Any]]:
     catalog: Dict[str, Dict[str, Any]] = {}
+    seen_paths = set()
     if os.path.exists(MANIFEST_PATH):
         with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
         for item in data.get("videos", []):
             catalog[item["video_id"]] = item
+            seen_paths.add(os.path.normpath(item.get("file_path", "")).lower())
     for extra in EXTRA_SAMPLE_SOURCES:
         catalog.setdefault(extra["video_id"], extra)
+        seen_paths.add(os.path.normpath(extra.get("file_path", "")).lower())
+    for src_id, meta in VIDEO_CATALOG.items():
+        vp = meta.get("video_path", "")
+        if not vp or not os.path.exists(vp):
+            continue
+        if os.path.normpath(vp).lower() in seen_paths:
+            continue
+        seen_paths.add(os.path.normpath(vp).lower())
+        catalog[src_id] = {
+            "video_id": src_id,
+            "filename": os.path.basename(vp),
+            "file_path": vp,
+            "recommended_split": "unassigned",
+            "ground_truth": {
+                "scene_category": "NON_RESTAURANT" if "pedestrian" in src_id else "RESTAURANT",
+                "occupancy_category": "NOT_APPLICABLE" if "pedestrian" in src_id else None,
+                "labels_verified": False,
+            },
+            "license_source_notes": meta.get("description", "Registered project video."),
+        }
     return catalog
 
 
@@ -304,7 +332,7 @@ def classify_single_video(
                 "skipped_reason": f"Scene gate returned {scene_res.label} (strict hierarchy).",
             }
 
-        tracker = ByteTracker(include_tableware=True)
+        tracker = ByteTracker(conf_threshold=0.20, include_tableware=True)
         run_det = (pred_occ == OccupancyLabel.NON_EMPTY) or payload.bypass_scene_gate
         annot_dir = os.path.join(EVAL_RESULTS_DIR, "annotated_videos")
         out_mp4 = os.path.join(annot_dir, f"{vid}_annotated.mp4")
@@ -552,3 +580,134 @@ def stream_annotated_video(video_id: str):
         _annotated_mjpeg_generator(mp4_path),
         media_type="multipart/x-mixed-replace; boundary=frame",
     )
+
+
+class RoleCropLabelItem(BaseModel):
+    crop_id: str = Field(..., min_length=1, max_length=128)
+    manual_role_label: str = Field(default="")
+    annotator_notes: str = Field(default="", max_length=256)
+    clear: bool = Field(default=False)
+
+
+class SaveRoleAnnotationsRequest(BaseModel):
+    updates: List[RoleCropLabelItem] = Field(..., min_length=1, max_length=250)
+
+
+def _read_crop_csv_rows(csv_path: str = ROLE_LABELING_CSV) -> List[Dict[str, str]]:
+    if not os.path.exists(csv_path):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Role labeling sheet not found at '{csv_path}'.",
+        )
+    with open(csv_path, "r", encoding="utf-8") as cf:
+        return list(csv.DictReader(cf))
+
+
+@router.get("/annotations/crops", summary="List Extracted Role Crops & Human Verification Progress")
+def get_role_annotation_crops(
+    video_id: Optional[str] = Query(default=None),
+    split: Optional[str] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    current_user: dict = Depends(require_role("owner", "manager")),
+):
+    progress = audit_role_crops_and_drafts(csv_path=ROLE_LABELING_CSV)
+    rows = _read_crop_csv_rows(ROLE_LABELING_CSV)
+
+    vid_f = video_id if isinstance(video_id, str) and video_id else None
+    split_f = split if isinstance(split, str) and split else None
+    status_f = status_filter if isinstance(status_filter, str) and status_filter else None
+
+    filtered = []
+    for row in rows:
+        if vid_f and row.get("video_id") != vid_f:
+            continue
+        if split_f and row.get("split") != split_f:
+            continue
+        if status_f and row.get("label_status", "").upper() != status_f.upper():
+            continue
+        filtered.append({
+            "crop_id": row["crop_id"],
+            "video_id": row["video_id"],
+            "split": row["split"],
+            "frame_index": int(row["frame_index"]),
+            "timestamp_sec": float(row["timestamp_sec"]),
+            "track_id": int(row["track_id"]),
+            "crop_width": int(row["crop_width"]),
+            "crop_height": int(row["crop_height"]),
+            "manual_role_label": row.get("manual_role_label", ""),
+            "label_status": row.get("label_status", "UNVERIFIED"),
+            "annotator_notes": row.get("annotator_notes", ""),
+        })
+
+    return {
+        "progress": progress,
+        "crops": filtered,
+        "count": len(filtered),
+    }
+
+
+@router.post("/annotations/save", summary="Save Manual Role Annotations Preserving Existing Labels")
+def save_role_annotations_endpoint(
+    payload: SaveRoleAnnotationsRequest,
+    current_user: dict = Depends(require_role("owner", "manager")),
+):
+    try:
+        save_res = save_role_annotation_updates(
+            csv_path=ROLE_LABELING_CSV,
+            updates=[u.model_dump() for u in payload.updates],
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+
+    progress = audit_role_crops_and_drafts(csv_path=ROLE_LABELING_CSV)
+    return {
+        **save_res,
+        "progress": progress,
+    }
+
+
+@router.get("/annotations/crop-image/{crop_id}", summary="Serve Extracted Person Crop Image")
+def get_role_crop_image(crop_id: str):
+    cid = _sanitize_video_id(crop_id)
+    rows = _read_crop_csv_rows(ROLE_LABELING_CSV)
+    match = next((r for r in rows if r.get("crop_id") == cid), None)
+    if not match or not os.path.exists(match.get("crop_path", "")):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Crop '{cid}' not found.")
+    return FileResponse(path=match["crop_path"], media_type="image/jpeg")
+
+
+@router.get("/annotations/context-frame/{crop_id}", summary="Serve Original Scene Frame Around Crop Timestamp")
+def get_role_crop_context_frame(crop_id: str):
+    cid = _sanitize_video_id(crop_id)
+    rows = _read_crop_csv_rows(ROLE_LABELING_CSV)
+    match = next((r for r in rows if r.get("crop_id") == cid), None)
+    if not match:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Crop '{cid}' not found.")
+
+    catalog = _load_allowed_video_catalog()
+    entry = catalog.get(match["video_id"])
+    if not entry or not os.path.exists(entry.get("file_path", "")):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source video unavailable.")
+
+    cap = cv2.VideoCapture(entry["file_path"])
+    if not cap.isOpened():
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Could not open source video.")
+    try:
+        fidx = int(match["frame_index"])
+        cap.set(cv2.CAP_PROP_POS_FRAMES, fidx)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Could not decode context frame.")
+        banner = f"{match['video_id']} | Frame {fidx} ({match['timestamp_sec']}s) | Track #{match['track_id']} | Raw Scene Context (No Heuristic Label)"
+        cv2.rectangle(frame, (0, 0), (frame.shape[1], 34), (16, 20, 28), -1)
+        cv2.putText(frame, banner, (10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (235, 240, 250), 1, cv2.LINE_AA)
+        enc_ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        if not enc_ok:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="JPEG encode failed.")
+        return Response(content=buf.tobytes(), media_type="image/jpeg")
+    finally:
+        cap.release()

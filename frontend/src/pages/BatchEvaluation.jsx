@@ -28,7 +28,7 @@ import {
 export function BatchEvaluation() {
   const [batchData, setBatchData] = useState(null);
   const [statusData, setStatusData] = useState(null);
-  const [bypassGate, setBypassGate] = useState(false);
+  const [bypassGate, setBypassGate] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -61,7 +61,7 @@ export function BatchEvaluation() {
   const handleStartBatch = async () => {
     setError(null);
     try {
-      await intelligenceService.startBatch(bypassGate, 40);
+      await intelligenceService.startBatch(bypassGate, 60);
       await fetchBatch();
     } catch (err) {
       setError(err.message || 'Failed to start batch evaluation.');
@@ -113,7 +113,7 @@ export function BatchEvaluation() {
               onChange={(e) => setBypassGate(e.target.checked)}
               className="rounded border-slate-600 text-blue-500 focus:ring-blue-500"
             />
-            Bypass Step 1 Gate
+            Bypass Step 1 Gate (Overhead CCTV)
           </label>
 
           <button

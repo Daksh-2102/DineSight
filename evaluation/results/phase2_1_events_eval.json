@@ -1,0 +1,328 @@
+{
+  "evaluated_at": "2026-12-21T19:20:21.414209+00:00",
+  "ground_truth_source": "evaluation/ground_truth/phase2_events_gt.json",
+  "match_tolerance_sec": 18.0,
+  "real_cctv_overall": {
+    "clips_evaluated": 3,
+    "total_video_minutes": 2.58,
+    "total_frames_processed": 600,
+    "total_elapsed_sec": 110.622,
+    "overall_processing_fps": 5.42,
+    "mean_per_frame_latency_ms": 148.46,
+    "mean_event_detection_error_sec": 2.21,
+    "false_alarms_per_video_minute": 0.0,
+    "process_rss_before_mb": 217.6,
+    "process_rss_after_mb": 136.9,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0
+  },
+  "per_event_class_real_cctv": {
+    "CUSTOMER_ENTERED": {
+      "gt_count": 0,
+      "pred_count": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "f1_score": null,
+      "note": "No verified GT instances in real CCTV clips"
+    },
+    "CUSTOMER_SEATED": {
+      "gt_count": 6,
+      "pred_count": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "STAFF_APPROACHED_TABLE": {
+      "gt_count": 0,
+      "pred_count": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "f1_score": null,
+      "note": "No verified GT instances in real CCTV clips"
+    },
+    "CUSTOMER_LEFT": {
+      "gt_count": 1,
+      "pred_count": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    }
+  },
+  "real_cctv_per_clip": [
+    {
+      "clip_id": "ref_1796713816471_0_30s",
+      "video_path": "1796713816471.mp4",
+      "duration_min": 0.5,
+      "processed_frames": 180,
+      "processing_fps": 8.41,
+      "mean_frame_latency_ms": 119.14,
+      "elapsed_sec": 21.445,
+      "false_alarms_per_min": 0.0,
+      "is_negative_clip": false,
+      "negative_zero_event_pass": null,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "detection_latencies_sec": [
+        0.17,
+        0.17,
+        0.17
+      ],
+      "false_positives": [],
+      "missed_events": [],
+      "matched_pairs": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "gt_time_sec": 2.0,
+          "pred_time_sec": 2.17,
+          "abs_error_sec": 0.17
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T4",
+          "gt_time_sec": 2.0,
+          "pred_time_sec": 2.17,
+          "abs_error_sec": 0.17
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "gt_time_sec": 2.0,
+          "pred_time_sec": 2.17,
+          "abs_error_sec": 0.17
+        }
+      ],
+      "all_predicted_events": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "time_sec": 2.17,
+          "track_ids": [
+            "C-2"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T4",
+          "time_sec": 2.17,
+          "track_ids": [
+            "C-3",
+            "C-5",
+            "C-8",
+            "C-13"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "time_sec": 2.17,
+          "track_ids": [
+            "C-1"
+          ]
+        }
+      ]
+    },
+    {
+      "clip_id": "ref_1796713816471_550_670s",
+      "video_path": "1796713816471.mp4",
+      "duration_min": 2.0,
+      "processed_frames": 360,
+      "processing_fps": 4.33,
+      "mean_frame_latency_ms": 232.01,
+      "elapsed_sec": 83.523,
+      "false_alarms_per_min": 0.0,
+      "is_negative_clip": false,
+      "negative_zero_event_pass": null,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "detection_latencies_sec": [
+        0.33,
+        0.33,
+        4.0,
+        10.33
+      ],
+      "false_positives": [],
+      "missed_events": [],
+      "matched_pairs": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T4",
+          "gt_time_sec": 552.0,
+          "pred_time_sec": 552.33,
+          "abs_error_sec": 0.33
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "gt_time_sec": 552.0,
+          "pred_time_sec": 552.33,
+          "abs_error_sec": 0.33
+        },
+        {
+          "event_type": "CUSTOMER_LEFT",
+          "table_id": "T2",
+          "gt_time_sec": 594.0,
+          "pred_time_sec": 598.0,
+          "abs_error_sec": 4.0
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "gt_time_sec": 554.0,
+          "pred_time_sec": 564.33,
+          "abs_error_sec": 10.33
+        }
+      ],
+      "all_predicted_events": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T4",
+          "time_sec": 552.33,
+          "track_ids": [
+            "C-7",
+            "C-16",
+            "C-4"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "time_sec": 552.33,
+          "track_ids": [
+            "C-2",
+            "C-3"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "time_sec": 564.33,
+          "track_ids": [
+            "C-5"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_WAITING_ASSISTANCE",
+          "table_id": "T4",
+          "time_sec": 595.33,
+          "track_ids": [
+            "C-6",
+            "C-7"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_WAITING_ASSISTANCE",
+          "table_id": "T5",
+          "time_sec": 595.33,
+          "track_ids": [
+            "C-41"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_LEFT",
+          "table_id": "T2",
+          "time_sec": 598.0,
+          "track_ids": [
+            "C-74"
+          ]
+        }
+      ]
+    },
+    {
+      "clip_id": "ccvt3_empty_dining_hall",
+      "video_path": "ccvt3.mp4",
+      "duration_min": 0.08,
+      "processed_frames": 60,
+      "processing_fps": 10.86,
+      "mean_frame_latency_ms": 94.25,
+      "elapsed_sec": 5.655,
+      "false_alarms_per_min": 0.0,
+      "is_negative_clip": true,
+      "negative_zero_event_pass": true,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "f1_score": null,
+      "detection_latencies_sec": [],
+      "false_positives": [],
+      "missed_events": [],
+      "matched_pairs": [],
+      "all_predicted_events": []
+    }
+  ],
+  "synthetic_multi_class_check": {
+    "is_negative_clip": false,
+    "negative_zero_event_pass": null,
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "detection_latencies_sec": [
+      0.0,
+      0.0,
+      0.0,
+      3.5
+    ],
+    "false_positives": [],
+    "missed_events": [],
+    "matched_pairs": [
+      {
+        "event_type": "CUSTOMER_ENTERED",
+        "table_id": null,
+        "gt_time_sec": 1.0,
+        "pred_time_sec": 1.0,
+        "abs_error_sec": 0.0
+      },
+      {
+        "event_type": "CUSTOMER_SEATED",
+        "table_id": "T1",
+        "gt_time_sec": 6.2,
+        "pred_time_sec": 6.2,
+        "abs_error_sec": 0.0
+      },
+      {
+        "event_type": "STAFF_APPROACHED_TABLE",
+        "table_id": "T1",
+        "gt_time_sec": 11.0,
+        "pred_time_sec": 11.0,
+        "abs_error_sec": 0.0
+      },
+      {
+        "event_type": "CUSTOMER_LEFT",
+        "table_id": "T1",
+        "gt_time_sec": 22.0,
+        "pred_time_sec": 18.5,
+        "abs_error_sec": 3.5
+      }
+    ],
+    "rule_engine_mean_latency_ms": 0.1181
+  }
+}

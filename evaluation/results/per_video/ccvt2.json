@@ -29,28 +29,134 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 2.768
+    "processing_time_sec": 0.698
   },
   "occupancy_classification": {
-    "label": "NOT_APPLICABLE",
-    "skipped_reason": "Scene gate stayed NON_RESTAURANT (strict hierarchy)."
+    "video_path": "ccvt2.mp4",
+    "label": "NON_EMPTY",
+    "confidence": 1.0,
+    "consistency": 1.0,
+    "extensible_occupancy_level": "OCCUPIED_NON_EMPTY",
+    "scene_label": null,
+    "sampled_frames_evaluated": 18,
+    "total_video_frames": 359,
+    "video_duration_sec": 14.96,
+    "visibility_pass_ratio": 1.0,
+    "max_customer_count": 7,
+    "mean_customer_count": 3.67,
+    "unique_customer_track_ids": 13,
+    "unique_staff_track_ids_excluded": 0,
+    "unique_unknown_track_ids": 5,
+    "mean_tableware_count": 0.11,
+    "role_inference_mode": "step4_role_classifier",
+    "uncertain_reason": null,
+    "processing_time_sec": 2.286
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 159,
-    "processing_fps": 89.29,
-    "inference_time_sec": 0.448,
-    "unique_person_tracks": 0,
-    "customer_count": 0,
-    "waiter_count": 0,
+    "processed_frames": 60,
+    "segment_start_frame": 149,
+    "processing_fps": 23.57,
+    "inference_time_sec": 2.546,
+    "unique_person_tracks": 8,
+    "customer_count": 1,
+    "waiter_count": 2,
     "manager_count": 0,
-    "unknown_count": 0,
+    "unknown_count": 5,
     "tableware_mean_count": 0.0,
-    "mean_track_consistency": 0.0,
+    "mean_track_consistency": 0.9872,
     "annotated_video_path": "evaluation/results\\annotated_videos\\ccvt2_annotated.mp4",
-    "track_summaries": []
+    "track_summaries": [
+      {
+        "track_id": 1,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5,
+        "det_confidence": 0.71,
+        "margin": 0.06,
+        "observations": 2,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.50 >= 0.28)."
+      },
+      {
+        "track_id": 2,
+        "final_role": "WAITER",
+        "confidence": 0.712,
+        "det_confidence": 0.6478,
+        "margin": 0.592,
+        "observations": 5,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": null
+      },
+      {
+        "track_id": 3,
+        "final_role": "WAITER",
+        "confidence": 0.712,
+        "det_confidence": 0.6927,
+        "margin": 0.592,
+        "observations": 15,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": null
+      },
+      {
+        "track_id": 4,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5235,
+        "det_confidence": 0.5216,
+        "margin": 0.0647,
+        "observations": 51,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.52 >= 0.27)."
+      },
+      {
+        "track_id": 5,
+        "final_role": "CUSTOMER",
+        "confidence": 0.7205,
+        "det_confidence": 0.5784,
+        "margin": 0.6384,
+        "observations": 39,
+        "role_consistency": 0.8974,
+        "raw_switches": 8,
+        "uncertainty_reason": null
+      },
+      {
+        "track_id": 6,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5,
+        "det_confidence": 0.6506,
+        "margin": 0.06,
+        "observations": 5,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.50 >= 0.28)."
+      },
+      {
+        "track_id": 7,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5,
+        "det_confidence": 0.5579,
+        "margin": 0.06,
+        "observations": 8,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.50 >= 0.28)."
+      },
+      {
+        "track_id": 8,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5,
+        "det_confidence": 0.6525,
+        "margin": 0.06,
+        "observations": 4,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.50 >= 0.28)."
+      }
+    ]
   },
   "scene_match_provisional": false,
-  "occupancy_match_provisional": false,
-  "total_processing_time_sec": 4.294
+  "occupancy_match_provisional": true,
+  "total_processing_time_sec": 6.302
 }

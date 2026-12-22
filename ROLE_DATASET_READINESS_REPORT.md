@@ -1,33 +1,47 @@
 # DineSight AI — Role Dataset Readiness Report (`PHASE 1.2`)
-**Date:** December 19, 2026  
+**Date:** December 20, 2026  
 **Manifest:** [dataset/role_crops/role_crops_manifest.json](dataset/role_crops/role_crops_manifest.json)  
-**Labeling Sheet:** [dataset/role_crops/role_labeling_sheet.csv](dataset/role_crops/role_labeling_sheet.csv)
+**Labeling Sheet:** [dataset/role_crops/role_labeling_sheet.csv](dataset/role_crops/role_labeling_sheet.csv)  
+**Integrity Audit Script:** [dataset/audit_role_annotations.py](dataset/audit_role_annotations.py)
 
 ---
 
-## 1. Extracted Person-Crop Inventory (Unlabeled, Ready for Human Review)
+## 1. Extracted Person-Crop Integrity Audit (`183 / 183` Validated)
 
-Crops were extracted using `YOLOv8n + ByteTrack` (`conf=0.30`, `min_crop_px=28`) strictly within **video-level splits** without heuristic pre-filling (`manual_role_label = ""`, `label_status = "UNVERIFIED"`):
+Every row in `role_labeling_sheet.csv` was cross-checked programmatically against its source MP4 video (`cctv1.mp4`, `ccvt7.mp4`, `ccvt8.mp4`, `ccvt9.mp4`), manifest split assignment, frame count, FPS timestamp, and pixel dimensions on disk:
 
-| Video ID | Split Assignment | Status | Crops Extracted | Verified Crops | Visual Contact Sheet |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| `cctv1.mp4` | `train` | `EXTRACTED` | `39` | `0` | `dataset/role_crops/contact_sheet_cctv1.jpg` |
-| `ccvt7.mp4` | `train` | `EXTRACTED` | `48` | `0` | `dataset/role_crops/contact_sheet_ccvt7.jpg` |
-| `ccvt8.mp4` | `train` | `EXTRACTED` | `48` | `0` | `dataset/role_crops/contact_sheet_ccvt8.jpg` |
-| `ccvt9.mp4` | `validation` | `EXTRACTED` | `48` | `0` | `dataset/role_crops/contact_sheet_ccvt9.jpg` |
-| **Total** | **`train=135` / `val=48`** | **Unverified** | **`183`** | **`0`** | **`4` Contact Sheets Generated** |
+- **Total Extracted Crops:** `183` (`cctv1`: `39`, `ccvt7`: `48`, `ccvt8`: `48`, `ccvt9`: `48`)
+- **Integrity Check Result:** **`PASSED (0 issues)`** — every `crop_id`, `frame_index`, `timestamp_sec`, `track_id`, `split`, JPEG existence, and `(crop_width, crop_height)` matches exact source data.
+- **Verified Count:** **`0 / 183`** (no heuristic predictions were written into `manual_role_label`).
 
 ---
 
-## 2. Dataset Quality & Gap Observations (From Direct Visual Inspection)
+## 2. Video-Level & Venue-Level Split Separation Audit
 
-1. **`CUSTOMER` & `WAITER` Contrast Is Strong in `ccvt7` / `ccvt8` / `ccvt9`:**
-   - Visual inspection of `contact_sheet_ccvt7.jpg` and `contact_sheet_ccvt9.jpg` confirms crisp, manually verifiable pairs: uniformed burgundy/white servers wiping tables (`ccvt7 f53 #3`) and holding order notepads (`ccvt9 f47 #2`) alongside seated diners (`ccvt7 f53 #1, #2, #4, #6`).
-   - *Important Venue-Split Caveat:* `ccvt7`, `ccvt8`, and `ccvt9` share the same resort terrace environment (`venue_resort_terrace_07`). Keeping `ccvt9` in `validation` is acceptable for hyperparameter/threshold tuning, **but unseen-venue generalization must be evaluated on separate venues** (`cctv1`, `ccvt2`, `1796713816471.mp4`).
-2. **Noise & False-Positive Person Crops Filtered via `UNKNOWN`:**
-   - Pretrained COCO `yolov8n` occasionally fires false `person` detections on foliage/background props (e.g., `ccvt9 f47 #10` visually verified in the contact sheet). Annotators must mark these `UNKNOWN` rather than corrupting `CUSTOMER`/`WAITER` classes.
-3. **CRITICAL GAP — Insufficient `MANAGER` Examples:**
-   - Across `cctv1`, `ccvt7`, `ccvt8`, and `ccvt9`, **`0` verified `MANAGER` instances exist** (`ccvt1` podium/lobby staff cannot be distinguished visually from host/waitstaff without guesswork).
-   - **Action Required:** Collect 2–3 dedicated restaurant clips featuring confirmed floor managers interacting with POS/staff/guests before expecting supervised `MANAGER` recall (`0%` until verified examples exist), OR train initially as `(CUSTOMER, WAITER, UNKNOWN)` and add `MANAGER` once dedicated footage is supplied.
-4. **Custom Training Gate Status:**
-   - **`READY_FOR_TRAINING?: NO`** (`0 / 183` verified labels). `models/train_role_classifier.py` and `evaluation/evaluate_roles.py` both block custom training & accuracy reporting until human annotators set `label_status=VERIFIED` in `role_labeling_sheet.csv`.
+| Dataset / Artifact | `train` Videos | `validation` Videos | `test` Videos | Split Audit Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| **Role Crops (`183` crops)** | `cctv1`, `ccvt7`, `ccvt8` (`135` crops) | `ccvt9` (`48` crops) | **None (`0` crops)** | **Zero video-ID overlap**, but **`venue_resort_terrace_07` caveat** (`ccvt7`/`ccvt8` train share resort terrace venue with `ccvt9` validation) and **missing held-out `test` role crops**. |
+| **Full Manifest (`15` entries)** | `cctv1`, `ccvt4`, `ccvt7`, `ccvt8`, `ccvt10` + 2 missing negatives (`office_01`, `shopping_01`) | `ccvt3`, `ccvt5`, `ccvt9` + 1 missing negative (`waiting_room_01`) | `ccvt2`, `ccvt6`, `ref_cctv_1796713816471` + 1 missing negative (`public_indoor_01`) | Zero `train` vs. `test` venue overlap (`ccvt2`, `ccvt6`, `1796713816471` strictly held out); **`1 / 15` manifest entries manually verified** (`ref_cctv_1796713816471`). |
+| **Draft YOLO Frames (`1,288` boxes)** | `66` images (`673` boxes) | `36` images (`332` boxes) | `42` images (`283` boxes) | Clean complete-video separation, **`UNVERIFIED_COCO_STARTER_DRAFTS_ONLY`**. |
+
+---
+
+## 3. Insufficient Classes & Recommended Additional Footage
+
+1. **`MANAGER` Class (`0` verified — Hardware/Data Gap):**
+   - Visual inspection across `cctv1`, `ccvt7`, `ccvt8`, and `ccvt9` showed no unambiguous supervisor/manager instances. Do **not** fabricate manager annotations from podium hosts or formal guests.
+   - *Recommendation:* Supply **2–3 dedicated restaurant clips showing verified managers** (e.g., distinct supervisory dress + greeting/coaching staff/POS overrides), OR train an initial **3-class `(CUSTOMER, WAITER, UNKNOWN)`** prototype first.
+2. **Held-Out `test` Role Crops (`0` crops extracted in `test`):**
+   - *Recommendation:* Extract and manually label unseen-venue `test` person crops from **`ccvt2.mp4`** and **`1796713816471.mp4`** before claiming generalization accuracy.
+3. **`NON_RESTAURANT` Scene Clips (`4` Missing MP4 Slots):**
+   - Required for Step 1 SceneClassifier (`dataset/videos/non_restaurant/office_01.mp4`, `shopping_01.mp4`, `waiting_room_01.mp4`, `public_indoor_01.mp4`).
+
+---
+
+## 4. Custom Model Training Prerequisites (All Gates Strictly Enforced)
+
+Custom training (`models/train_role_classifier.py`, `models/train_scene_classifier.py`, `models/train_detector.py`) remains **BLOCKED** (`Ready=False`) until:
+1. Integrity check passes (`PASSED` — `0` errors).
+2. Annotator completes manual crop verification in `/annotate` (`role_labeling_sheet.csv`) with **`>= 40` verified `train` crops** and **`>= 15` verified `validation` crops** covering at least **`>= 20` `CUSTOMER`** and **`>= 15` `WAITER`** examples (plus **`>= 10` `MANAGER`** if training 4-class).
+3. Run `.venv\Scripts\python.exe dataset/prepare_role_crops.py --organize` and `.venv\Scripts\python.exe dataset/audit_role_annotations.py`.
+4. For Step 1 Scene & Step 3 YOLO fine-tuning: supply the 4 non-restaurant MP4s, manually verify `dataset/frames/` draft boxes in CVAT/Roboflow, and set `"labels_verified": true` in `dataset/manifests/videos.json`.

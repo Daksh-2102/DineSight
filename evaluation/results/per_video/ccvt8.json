@@ -8,7 +8,6 @@
   "status": "COMPLETED",
   "error": null,
   "hardware": "CPU",
-  "bypass_scene_gate": true,
   "metadata": {
     "width": 596,
     "height": 336,
@@ -30,477 +29,50 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 3.575,
-    "frame_predictions": [
-      {
-        "frame_index": 0,
-        "timestamp_sec": 0.0,
-        "label": "RESTAURANT",
-        "confidence": 0.9769,
-        "p_restaurant": 0.9769,
-        "p_non_restaurant": 0.0231,
-        "raw_signal": 0.8797,
-        "top_clues": [
-          [
-            "restaurant",
-            0.852
-          ],
-          [
-            "patio",
-            0.048
-          ],
-          [
-            "grocery store",
-            0.009
-          ],
-          [
-            "confectionery",
-            0.006
-          ],
-          [
-            "dining table",
-            0.004
-          ]
-        ]
-      },
-      {
-        "frame_index": 60,
-        "timestamp_sec": 2.0,
-        "label": "RESTAURANT",
-        "confidence": 0.981,
-        "p_restaurant": 0.981,
-        "p_non_restaurant": 0.019,
-        "raw_signal": 0.9219,
-        "top_clues": [
-          [
-            "restaurant",
-            0.896
-          ],
-          [
-            "patio",
-            0.026
-          ],
-          [
-            "grocery store",
-            0.007
-          ],
-          [
-            "confectionery",
-            0.005
-          ],
-          [
-            "dining table",
-            0.005
-          ]
-        ]
-      },
-      {
-        "frame_index": 120,
-        "timestamp_sec": 4.0,
-        "label": "RESTAURANT",
-        "confidence": 0.9879,
-        "p_restaurant": 0.9879,
-        "p_non_restaurant": 0.0121,
-        "raw_signal": 0.8977,
-        "top_clues": [
-          [
-            "restaurant",
-            0.877
-          ],
-          [
-            "patio",
-            0.033
-          ],
-          [
-            "confectionery",
-            0.007
-          ],
-          [
-            "dining table",
-            0.007
-          ],
-          [
-            "folding chair",
-            0.003
-          ]
-        ]
-      },
-      {
-        "frame_index": 180,
-        "timestamp_sec": 6.01,
-        "label": "RESTAURANT",
-        "confidence": 0.9794,
-        "p_restaurant": 0.9794,
-        "p_non_restaurant": 0.0206,
-        "raw_signal": 0.8854,
-        "top_clues": [
-          [
-            "restaurant",
-            0.858
-          ],
-          [
-            "patio",
-            0.011
-          ],
-          [
-            "confectionery",
-            0.01
-          ],
-          [
-            "carousel",
-            0.009
-          ],
-          [
-            "folding chair",
-            0.006
-          ]
-        ]
-      },
-      {
-        "frame_index": 240,
-        "timestamp_sec": 8.01,
-        "label": "RESTAURANT",
-        "confidence": 0.9393,
-        "p_restaurant": 0.9393,
-        "p_non_restaurant": 0.0607,
-        "raw_signal": 0.6915,
-        "top_clues": [
-          [
-            "restaurant",
-            0.637
-          ],
-          [
-            "folding chair",
-            0.127
-          ],
-          [
-            "carousel",
-            0.018
-          ],
-          [
-            "library",
-            0.017
-          ],
-          [
-            "steel drum",
-            0.01
-          ]
-        ]
-      },
-      {
-        "frame_index": 300,
-        "timestamp_sec": 10.01,
-        "label": "RESTAURANT",
-        "confidence": 0.9841,
-        "p_restaurant": 0.9841,
-        "p_non_restaurant": 0.0159,
-        "raw_signal": 0.8918,
-        "top_clues": [
-          [
-            "restaurant",
-            0.872
-          ],
-          [
-            "folding chair",
-            0.048
-          ],
-          [
-            "carousel",
-            0.008
-          ],
-          [
-            "cinema",
-            0.006
-          ],
-          [
-            "dining table",
-            0.004
-          ]
-        ]
-      },
-      {
-        "frame_index": 360,
-        "timestamp_sec": 12.01,
-        "label": "RESTAURANT",
-        "confidence": 0.9509,
-        "p_restaurant": 0.9509,
-        "p_non_restaurant": 0.0491,
-        "raw_signal": 0.8865,
-        "top_clues": [
-          [
-            "restaurant",
-            0.838
-          ],
-          [
-            "folding chair",
-            0.027
-          ],
-          [
-            "library",
-            0.023
-          ],
-          [
-            "carousel",
-            0.015
-          ],
-          [
-            "confectionery",
-            0.01
-          ]
-        ]
-      },
-      {
-        "frame_index": 420,
-        "timestamp_sec": 14.01,
-        "label": "RESTAURANT",
-        "confidence": 0.9647,
-        "p_restaurant": 0.9647,
-        "p_non_restaurant": 0.0353,
-        "raw_signal": 0.843,
-        "top_clues": [
-          [
-            "restaurant",
-            0.806
-          ],
-          [
-            "confectionery",
-            0.036
-          ],
-          [
-            "folding chair",
-            0.015
-          ],
-          [
-            "carousel",
-            0.01
-          ],
-          [
-            "grocery store",
-            0.008
-          ]
-        ]
-      },
-      {
-        "frame_index": 480,
-        "timestamp_sec": 16.02,
-        "label": "RESTAURANT",
-        "confidence": 0.851,
-        "p_restaurant": 0.851,
-        "p_non_restaurant": 0.149,
-        "raw_signal": 0.6556,
-        "top_clues": [
-          [
-            "restaurant",
-            0.548
-          ],
-          [
-            "grocery store",
-            0.033
-          ],
-          [
-            "confectionery",
-            0.023
-          ],
-          [
-            "cinema",
-            0.02
-          ],
-          [
-            "library",
-            0.02
-          ]
-        ]
-      }
-    ]
+    "processing_time_sec": 3.962
   },
   "occupancy_classification": {
     "video_path": "ccvt8.mp4",
     "label": "NON_EMPTY",
-    "confidence": 0.8889,
-    "consistency": 0.8889,
+    "confidence": 1.0,
+    "consistency": 1.0,
     "extensible_occupancy_level": "OCCUPIED_NON_EMPTY",
     "scene_label": null,
-    "sampled_frames_evaluated": 9,
+    "sampled_frames_evaluated": 18,
     "total_video_frames": 511,
     "video_duration_sec": 17.05,
     "visibility_pass_ratio": 1.0,
-    "max_customer_count": 4,
-    "mean_customer_count": 1.78,
-    "unique_customer_track_ids": 6,
-    "unique_staff_track_ids_excluded": 1,
-    "unique_unknown_track_ids": 4,
+    "max_customer_count": 6,
+    "mean_customer_count": 3.78,
+    "unique_customer_track_ids": 16,
+    "unique_staff_track_ids_excluded": 2,
+    "unique_unknown_track_ids": 31,
     "mean_tableware_count": 0.33,
     "role_inference_mode": "step4_role_classifier",
     "uncertain_reason": null,
-    "processing_time_sec": 4.265,
-    "frame_predictions": [
-      {
-        "frame_index": 0,
-        "timestamp_sec": 0.0,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 88.79,
-        "blur_variance": 2367.11,
-        "edge_density": 0.21441,
-        "visibility_reason": null,
-        "total_people_detected": 7,
-        "customer_count": 3,
-        "waiter_count": 1,
-        "manager_count": 0,
-        "unknown_role_count": 3,
-        "tableware_count": 1
-      },
-      {
-        "frame_index": 60,
-        "timestamp_sec": 2.0,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 89.66,
-        "blur_variance": 2371.52,
-        "edge_density": 0.212,
-        "visibility_reason": null,
-        "total_people_detected": 6,
-        "customer_count": 4,
-        "waiter_count": 1,
-        "manager_count": 0,
-        "unknown_role_count": 1,
-        "tableware_count": 1
-      },
-      {
-        "frame_index": 120,
-        "timestamp_sec": 4.0,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 89.02,
-        "blur_variance": 2349.35,
-        "edge_density": 0.2101,
-        "visibility_reason": null,
-        "total_people_detected": 5,
-        "customer_count": 3,
-        "waiter_count": 1,
-        "manager_count": 0,
-        "unknown_role_count": 1,
-        "tableware_count": 1
-      },
-      {
-        "frame_index": 180,
-        "timestamp_sec": 6.01,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 84.61,
-        "blur_variance": 2305.5,
-        "edge_density": 0.19786,
-        "visibility_reason": null,
-        "total_people_detected": 1,
-        "customer_count": 1,
-        "waiter_count": 0,
-        "manager_count": 0,
-        "unknown_role_count": 0,
-        "tableware_count": 0
-      },
-      {
-        "frame_index": 240,
-        "timestamp_sec": 8.01,
-        "frame_label": "EMPTY",
-        "visibility_ok": true,
-        "brightness": 78.03,
-        "blur_variance": 2087.77,
-        "edge_density": 0.19378,
-        "visibility_reason": null,
-        "total_people_detected": 0,
-        "customer_count": 0,
-        "waiter_count": 0,
-        "manager_count": 0,
-        "unknown_role_count": 0,
-        "tableware_count": 0
-      },
-      {
-        "frame_index": 300,
-        "timestamp_sec": 10.01,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 76.59,
-        "blur_variance": 2169.48,
-        "edge_density": 0.19358,
-        "visibility_reason": null,
-        "total_people_detected": 2,
-        "customer_count": 1,
-        "waiter_count": 1,
-        "manager_count": 0,
-        "unknown_role_count": 0,
-        "tableware_count": 0
-      },
-      {
-        "frame_index": 360,
-        "timestamp_sec": 12.01,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 81.12,
-        "blur_variance": 2216.85,
-        "edge_density": 0.19399,
-        "visibility_reason": null,
-        "total_people_detected": 2,
-        "customer_count": 1,
-        "waiter_count": 1,
-        "manager_count": 0,
-        "unknown_role_count": 0,
-        "tableware_count": 0
-      },
-      {
-        "frame_index": 420,
-        "timestamp_sec": 14.01,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 76.06,
-        "blur_variance": 2159.4,
-        "edge_density": 0.19351,
-        "visibility_reason": null,
-        "total_people_detected": 2,
-        "customer_count": 2,
-        "waiter_count": 0,
-        "manager_count": 0,
-        "unknown_role_count": 0,
-        "tableware_count": 0
-      },
-      {
-        "frame_index": 480,
-        "timestamp_sec": 16.02,
-        "frame_label": "NON_EMPTY",
-        "visibility_ok": true,
-        "brightness": 73.9,
-        "blur_variance": 2160.53,
-        "edge_density": 0.19422,
-        "visibility_reason": null,
-        "total_people_detected": 3,
-        "customer_count": 1,
-        "waiter_count": 0,
-        "manager_count": 0,
-        "unknown_role_count": 2,
-        "tableware_count": 0
-      }
-    ]
+    "processing_time_sec": 9.295
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 235,
-    "processing_fps": 2.75,
-    "inference_time_sec": 14.543,
-    "unique_person_tracks": 18,
-    "customer_count": 3,
-    "waiter_count": 0,
+    "processed_frames": 60,
+    "segment_start_frame": 225,
+    "processing_fps": 2.92,
+    "inference_time_sec": 20.545,
+    "unique_person_tracks": 21,
+    "customer_count": 4,
+    "waiter_count": 3,
     "manager_count": 0,
-    "unknown_count": 15,
+    "unknown_count": 14,
     "tableware_mean_count": 0.0,
-    "mean_track_consistency": 0.6842,
+    "mean_track_consistency": 0.7568,
     "annotated_video_path": "evaluation/results\\annotated_videos\\ccvt8_annotated.mp4",
     "track_summaries": [
       {
         "track_id": 1,
         "final_role": "CUSTOMER",
         "confidence": 0.78,
-        "det_confidence": 0.74,
+        "det_confidence": 0.7277,
         "margin": 0.7,
-        "observations": 40,
+        "observations": 60,
         "role_consistency": 1.0,
         "raw_switches": 0,
         "uncertainty_reason": null
@@ -508,148 +80,159 @@
       {
         "track_id": 2,
         "final_role": "CUSTOMER",
-        "confidence": 0.78,
-        "det_confidence": 0.6177,
-        "margin": 0.7,
-        "observations": 40,
-        "role_consistency": 1.0,
-        "raw_switches": 0,
+        "confidence": 0.6434,
+        "det_confidence": 0.4565,
+        "margin": 0.5587,
+        "observations": 51,
+        "role_consistency": 0.7647,
+        "raw_switches": 8,
         "uncertainty_reason": null
       },
       {
         "track_id": 3,
-        "final_role": "UNKNOWN",
-        "confidence": 0.4826,
-        "det_confidence": 0.4388,
-        "margin": 0.302,
-        "observations": 26,
-        "role_consistency": 0.3077,
-        "raw_switches": 8,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.48 < 0.58)."
+        "final_role": "WAITER",
+        "confidence": 0.6437,
+        "det_confidence": 0.4951,
+        "margin": 0.5148,
+        "observations": 47,
+        "role_consistency": 0.8936,
+        "raw_switches": 10,
+        "uncertainty_reason": null
       },
       {
         "track_id": 4,
-        "final_role": "UNKNOWN",
-        "confidence": 0.7,
-        "det_confidence": 0.3598,
-        "margin": 0.1,
-        "observations": 21,
-        "role_consistency": 1.0,
-        "raw_switches": 0,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.70 >= 0.20)."
+        "final_role": "CUSTOMER",
+        "confidence": 0.591,
+        "det_confidence": 0.4058,
+        "margin": 0.5045,
+        "observations": 6,
+        "role_consistency": 0.6667,
+        "raw_switches": 3,
+        "uncertainty_reason": null
       },
       {
         "track_id": 5,
         "final_role": "UNKNOWN",
-        "confidence": 0.4763,
-        "det_confidence": 0.3912,
-        "margin": 0.2321,
-        "observations": 37,
-        "role_consistency": 0.7297,
-        "raw_switches": 9,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.48 >= 0.38)."
+        "confidence": 0.5715,
+        "det_confidence": 0.3814,
+        "margin": 0.4843,
+        "observations": 53,
+        "role_consistency": 0.3585,
+        "raw_switches": 10,
+        "uncertainty_reason": "Aggregated confidence below threshold (0.57 < 0.58)."
       },
       {
         "track_id": 6,
         "final_role": "UNKNOWN",
-        "confidence": 0.595,
-        "det_confidence": 0.3145,
-        "margin": 0.2124,
-        "observations": 40,
-        "role_consistency": 0.825,
-        "raw_switches": 3,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.59 >= 0.31)."
+        "confidence": 0.4748,
+        "det_confidence": 0.3749,
+        "margin": 0.3412,
+        "observations": 31,
+        "role_consistency": 0.6129,
+        "raw_switches": 9,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.47 >= 0.43)."
       },
       {
         "track_id": 7,
-        "final_role": "UNKNOWN",
-        "confidence": 0.5245,
-        "det_confidence": 0.347,
-        "margin": 0.4375,
-        "observations": 5,
-        "role_consistency": 0.4,
-        "raw_switches": 1,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.52 < 0.58)."
+        "final_role": "CUSTOMER",
+        "confidence": 0.78,
+        "det_confidence": 0.5834,
+        "margin": 0.7,
+        "observations": 60,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": null
       },
       {
         "track_id": 8,
-        "final_role": "UNKNOWN",
-        "confidence": 0.4857,
-        "det_confidence": 0.3411,
-        "margin": 0.3956,
-        "observations": 23,
-        "role_consistency": 0.5217,
-        "raw_switches": 6,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.49 < 0.58)."
-      },
-      {
-        "track_id": 9,
-        "final_role": "UNKNOWN",
-        "confidence": 0.5747,
-        "det_confidence": 0.5,
-        "margin": 0.4105,
-        "observations": 38,
-        "role_consistency": 0.1053,
-        "raw_switches": 7,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.57 < 0.58)."
-      },
-      {
-        "track_id": 10,
-        "final_role": "CUSTOMER",
-        "confidence": 0.631,
-        "det_confidence": 0.4469,
-        "margin": 0.5459,
-        "observations": 31,
-        "role_consistency": 0.7419,
+        "final_role": "WAITER",
+        "confidence": 0.5904,
+        "det_confidence": 0.4429,
+        "margin": 0.4434,
+        "observations": 41,
+        "role_consistency": 0.8049,
         "raw_switches": 5,
         "uncertainty_reason": null
       },
       {
+        "track_id": 9,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5226,
+        "det_confidence": 0.3814,
+        "margin": 0.1448,
+        "observations": 56,
+        "role_consistency": 0.8929,
+        "raw_switches": 8,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.52 >= 0.31)."
+      },
+      {
+        "track_id": 10,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5983,
+        "det_confidence": 0.2758,
+        "margin": 0.2101,
+        "observations": 5,
+        "role_consistency": 0.8,
+        "raw_switches": 2,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.60 >= 0.31)."
+      },
+      {
         "track_id": 11,
         "final_role": "UNKNOWN",
-        "confidence": 0.7,
-        "det_confidence": 0.2355,
-        "margin": 0.1,
-        "observations": 2,
-        "role_consistency": 1.0,
-        "raw_switches": 0,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.70 >= 0.20)."
+        "confidence": 0.4932,
+        "det_confidence": 0.3553,
+        "margin": 0.3216,
+        "observations": 32,
+        "role_consistency": 0.6562,
+        "raw_switches": 8,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.49 >= 0.41)."
       },
       {
         "track_id": 12,
         "final_role": "UNKNOWN",
-        "confidence": 0.5166,
-        "det_confidence": 0.3579,
-        "margin": 0.4275,
-        "observations": 38,
-        "role_consistency": 0.4474,
-        "raw_switches": 7,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.52 < 0.58)."
+        "confidence": 0.5849,
+        "det_confidence": 0.2919,
+        "margin": 0.2233,
+        "observations": 28,
+        "role_consistency": 0.8214,
+        "raw_switches": 3,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.58 >= 0.32)."
       },
       {
         "track_id": 13,
-        "final_role": "UNKNOWN",
-        "confidence": 0.5702,
-        "det_confidence": 0.4425,
-        "margin": 0.4057,
-        "observations": 25,
-        "role_consistency": 0.12,
-        "raw_switches": 4,
-        "uncertainty_reason": "Aggregated confidence below threshold (0.57 < 0.58)."
+        "final_role": "WAITER",
+        "confidence": 0.6371,
+        "det_confidence": 0.5205,
+        "margin": 0.5087,
+        "observations": 56,
+        "role_consistency": 0.8929,
+        "raw_switches": 12,
+        "uncertainty_reason": null
       },
       {
         "track_id": 14,
         "final_role": "UNKNOWN",
-        "confidence": 0.5607,
-        "det_confidence": 0.3394,
-        "margin": 0.2493,
-        "observations": 8,
-        "role_consistency": 0.75,
-        "raw_switches": 1,
+        "confidence": 0.5635,
+        "det_confidence": 0.3116,
+        "margin": 0.2463,
+        "observations": 13,
+        "role_consistency": 0.7692,
+        "raw_switches": 3,
         "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.56 >= 0.34)."
       },
       {
         "track_id": 15,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5271,
+        "det_confidence": 0.3277,
+        "margin": 0.2853,
+        "observations": 48,
+        "role_consistency": 0.7083,
+        "raw_switches": 7,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.53 >= 0.38)."
+      },
+      {
+        "track_id": 16,
         "final_role": "UNKNOWN",
         "confidence": 0.5015,
         "det_confidence": 0.2993,
@@ -660,39 +243,63 @@
         "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.50 >= 0.41)."
       },
       {
-        "track_id": 16,
-        "final_role": "UNKNOWN",
-        "confidence": 0.7,
-        "det_confidence": 0.3684,
-        "margin": 0.1,
-        "observations": 9,
-        "role_consistency": 1.0,
-        "raw_switches": 0,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.70 >= 0.20)."
-      },
-      {
         "track_id": 17,
         "final_role": "UNKNOWN",
-        "confidence": 0.5367,
-        "det_confidence": 0.336,
-        "margin": 0.2749,
-        "observations": 10,
-        "role_consistency": 0.7,
-        "raw_switches": 6,
-        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.54 >= 0.37)."
+        "confidence": 0.6831,
+        "det_confidence": 0.3448,
+        "margin": 0.0967,
+        "observations": 14,
+        "role_consistency": 1.0,
+        "raw_switches": 0,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.68 >= 0.21)."
       },
       {
         "track_id": 18,
         "final_role": "UNKNOWN",
-        "confidence": 0.8,
-        "det_confidence": 0.401,
-        "margin": 0.1,
-        "observations": 1,
+        "confidence": 0.4683,
+        "det_confidence": 0.3466,
+        "margin": 0.3483,
+        "observations": 12,
+        "role_consistency": 0.5833,
+        "raw_switches": 7,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.47 >= 0.44)."
+      },
+      {
+        "track_id": 19,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5758,
+        "det_confidence": 0.3732,
+        "margin": 0.4908,
+        "observations": 4,
+        "role_consistency": 0.25,
+        "raw_switches": 1,
+        "uncertainty_reason": "Aggregated confidence below threshold (0.58 < 0.58)."
+      },
+      {
+        "track_id": 20,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5335,
+        "det_confidence": 0.4323,
+        "margin": 0.0667,
+        "observations": 6,
         "role_consistency": 1.0,
         "raw_switches": 0,
-        "uncertainty_reason": "Insufficient temporal frames (1 < 2)."
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.53 >= 0.27)."
+      },
+      {
+        "track_id": 21,
+        "final_role": "UNKNOWN",
+        "confidence": 0.5874,
+        "det_confidence": 0.319,
+        "margin": 0.222,
+        "observations": 4,
+        "role_consistency": 0.75,
+        "raw_switches": 1,
+        "uncertainty_reason": "Highest aggregated mass remained UNKNOWN (0.59 >= 0.32)."
       }
     ]
   },
-  "total_processing_time_sec": 24.11
+  "scene_match_provisional": true,
+  "occupancy_match_provisional": true,
+  "total_processing_time_sec": 34.547
 }

@@ -19,18 +19,25 @@ from backend.app.api.routes import (
     alerts_router,
     analytics_router,
     auth_router,
+    crm_admin_router,
     events_router,
     health_router,
+    incidents_router,
     intelligence_router,
     queue_router,
     sessions_router,
+    supervisor_events_router,
     tables_router,
     video_router,
+    video_search_router,
+    voice_box_router,
+    waiter_metrics_router,
 )
 from backend.app.core.pipeline_worker import VisionPipelineWorker
 from backend.app.core.video_catalog import infer_catalog_for_path
 from backend.app.db.connection import SessionLocal, init_db
 from backend.app.repositories.table_repository import TableRepository
+from backend.app.services.audit_service import seed_srs_defaults
 from backend.app.services.auth_service import seed_default_users
 
 
@@ -61,6 +68,7 @@ async def lifespan(app: FastAPI):
             table_repo.seed_from_config("config/rois_1796713816471.json")
             print("[DineSight Backend] Registered calibrated tables T1-T6 from 'config/rois_1796713816471.json'.")
         seed_default_users(db)
+        seed_srs_defaults(db)
     except Exception as e:
         print(f"[DineSight Backend] Warning: Startup seeding skipped: {e}")
     finally:
@@ -138,6 +146,12 @@ app.include_router(queue_router, prefix="/api")
 app.include_router(sessions_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")
 app.include_router(video_router, prefix="/api")
+app.include_router(supervisor_events_router, prefix="/api")
+app.include_router(waiter_metrics_router, prefix="/api")
+app.include_router(video_search_router, prefix="/api")
+app.include_router(incidents_router, prefix="/api")
+app.include_router(crm_admin_router, prefix="/api")
+app.include_router(voice_box_router, prefix="/api")
 
 
 @app.get("/", summary="Root Index")

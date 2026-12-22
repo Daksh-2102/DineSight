@@ -6,6 +6,9 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { usePolling } from '../hooks/usePolling';
 import { MetricCard } from '../components/common/MetricCard';
 import { ErrorBanner } from '../components/common/ErrorBanner';
+import { Alerts } from './Alerts';
+import { BatchEvaluation } from './BatchEvaluation';
+import { RoleAnnotation } from './RoleAnnotation';
 import {
   TrendingUp,
   Clock,
@@ -14,6 +17,7 @@ import {
   Layers,
   Download,
   Flame,
+  Bell,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -29,6 +33,7 @@ import {
 
 export function Analytics() {
   const { activeSessionId } = useSystem();
+  const [hubTab, setHubTab] = useState('reports');
   const [snapshotLimit, setSnapshotLimit] = useState(50);
   const [exporting, setExporting] = useState(false);
 
@@ -95,9 +100,9 @@ export function Analytics() {
       {/* Header + Filters + Report Export */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Operational Analytics</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white">Analytics, Alerts &amp; Evaluation</h1>
           <p className="text-xs text-slate-400 mt-1">
-            Historical trend analysis, peak dining hours, table occupancy duration, and operational report export
+            Dining room turnover charts, live SLA alerts, multi-video benchmarks, and dataset crop labeling in one place
           </p>
         </div>
 
@@ -152,6 +157,44 @@ export function Analytics() {
       </div>
 
       {occError && <ErrorBanner message={occError.message} />}
+
+      {/* Unified Reporting Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+        {[
+          { id: 'reports', label: 'Occupancy & Turnover Reports', icon: TrendingUp },
+          { id: 'alerts', label: 'Operational SLA Alerts', icon: Bell },
+          { id: 'evaluation', label: 'Batch Eval & Crop Labeling', icon: Layers },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = hubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setHubTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {hubTab === 'alerts' && <Alerts />}
+
+      {hubTab === 'evaluation' && (
+        <div className="space-y-8">
+          <BatchEvaluation />
+          <RoleAnnotation />
+        </div>
+      )}
+
+      {hubTab === 'reports' && (
+      <>
 
       {/* KPI Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -369,6 +412,8 @@ export function Analytics() {
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

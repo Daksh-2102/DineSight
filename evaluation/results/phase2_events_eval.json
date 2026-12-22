@@ -1,0 +1,122 @@
+{
+  "evaluated_at": "2026-12-21T07:33:31.306302+00:00",
+  "ground_truth_source": "evaluation/ground_truth/phase2_events_gt.json",
+  "real_cctv_overall": {
+    "clips_evaluated": 2,
+    "total_frames_processed": 240,
+    "total_elapsed_sec": 81.19,
+    "overall_processing_fps": 2.96,
+    "mean_per_frame_latency_ms": 337.52,
+    "tp": 0,
+    "fp": 2,
+    "fn": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0
+  },
+  "real_cctv_per_clip": [
+    {
+      "clip_id": "ref_1796713816471_0_30s",
+      "video_path": "1796713816471.mp4",
+      "processed_frames": 180,
+      "processing_fps": 2.95,
+      "mean_frame_latency_ms": 339.07,
+      "elapsed_sec": 61.032,
+      "tp": 0,
+      "fp": 2,
+      "fn": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "false_positives": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "time_sec": 10.17
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "time_sec": 27.5
+        }
+      ],
+      "missed_events": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "approx_time_sec": 2.0
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T4",
+          "approx_time_sec": 2.0
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "approx_time_sec": 2.0
+        }
+      ],
+      "all_predicted_events": [
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T5",
+          "time_sec": 10.17,
+          "track_ids": [
+            "C-21",
+            "C-24",
+            "C-35"
+          ]
+        },
+        {
+          "event_type": "CUSTOMER_SEATED",
+          "table_id": "T2",
+          "time_sec": 27.5,
+          "track_ids": [
+            "U-71"
+          ]
+        }
+      ]
+    },
+    {
+      "clip_id": "ccvt3_empty_dining_hall",
+      "video_path": "ccvt3.mp4",
+      "processed_frames": 60,
+      "processing_fps": 3.02,
+      "mean_frame_latency_ms": 335.97,
+      "elapsed_sec": 20.158,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "false_positives": [],
+      "missed_events": [],
+      "all_predicted_events": []
+    }
+  ],
+  "synthetic_multi_class_check": {
+    "tp": 3,
+    "fp": 1,
+    "fn": 1,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1_score": 0.75,
+    "false_positives": [
+      {
+        "event_type": "CUSTOMER_SEATED",
+        "table_id": "T1",
+        "time_sec": 14.0
+      }
+    ],
+    "missed_events": [
+      {
+        "event_type": "CUSTOMER_SEATED",
+        "table_id": "T1",
+        "approx_time_sec": 6.0
+      }
+    ],
+    "rule_engine_mean_latency_ms": 0.3065
+  }
+}

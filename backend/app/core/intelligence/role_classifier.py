@@ -371,6 +371,27 @@ class RoleClassifier:
                 return True
         return False
 
+    @staticmethod
+    def _measure_uniform_contrast(crop_bgr: np.ndarray) -> Tuple[float, float]:
+        """
+        Measure CIE Lab vertical contrast between upper torso (18%-48% height) and
+        lower garment/apron region (52%-84% height). Two-tone staff uniforms
+        (e.g. dark/burgundy/white top + contrasting trousers or apron) show strong
+        luminance & chroma separation relative to single-tone attire.
+        """
+        ch, cw = crop_bgr.shape[:2]
+        if ch < 36 or cw < 24:
+            return 0.0, 0.0
+        up = crop_bgr[int(ch * 0.18) : int(ch * 0.48), int(cw * 0.22) : int(cw * 0.78)]
+        lo = crop_bgr[int(ch * 0.52) : int(ch * 0.84), int(cw * 0.22) : int(cw * 0.78)]
+        if up.size == 0 or lo.size == 0:
+            return 0.0, 0.0
+        up_lab = cv2.cvtColor(up, cv2.COLOR_BGR2LAB).mean(axis=(0, 1))
+        lo_lab = cv2.cvtColor(lo, cv2.COLOR_BGR2LAB).mean(axis=(0, 1))
+        lab_diff = float(np.linalg.norm(up_lab - lo_lab))
+        dl = abs(float(up_lab[0]) - float(lo_lab[0]))
+        return lab_diff, dl
+
     def _baseline_multicue_probs(
         self,
         crop_bgr: np.ndarray,
@@ -401,7 +422,7 @@ class RoleClassifier:
 
         # Low detector quality / truncated tiny crop -> strongly UNKNOWN
         ch, cw = crop_bgr.shape[:2]
-        if det_conf < 0.35 or min(ch, cw) < self.min_crop_size or observations < 2:
+        if (det_conf < 0.26) or (det_conf < 0.32 and observations < 3) or min(ch, cw) < self.min_crop_size or observations < 2:
             cues.append("low_conf_or_tiny_crop")
             return {
                 PersonRole.CUSTOMER: 0.20,
@@ -413,11 +434,11 @@ class RoleClassifier:
         waiter_cues = 0
         customer_cues = 0
 
-        # Cue 1: Stride-invariant kinematic mobility vs stationary dwell
+        # Cue 1: Stride-invariant kinematic mobility vs stationary seated/compact dwell
         if spatial_span >= 0.050 or mean_disp >= 0.030:
             waiter_cues += 1
             cues.append("active_floor_traversal")
-        elif observations >= 3 and spatial_span <= 0.048 and mean_disp <= 0.025:
+        elif observations >= 3 and spatial_span <= 0.048 and mean_disp <= 0.025 and aspect < 2.30:
             customer_cues += 1
             cues.append("stationary_dwell")
 
@@ -425,32 +446,38 @@ class RoleClassifier:
         if aspect >= 2.05 and spatial_span >= 0.050:
             waiter_cues += 1
             cues.append("upright_mobile_posture")
-        elif aspect >= 2.40 and spatial_span < 0.050:
+        elif aspect >= 2.30 and spatial_span < 0.050:
             waiter_cues += 1
             cues.append("upright_full_body")
-        elif aspect <= 2.30 and spatial_span <= 0.048:
+        elif aspect <= 2.25 and spatial_span <= 0.048:
             customer_cues += 1
             cues.append("seated_aspect_profile")
 
         # Cue 3: Sustained seated dining consistency or tableware interaction
-        if observations >= 6 and spatial_span <= 0.048 and aspect <= 2.55:
+        if observations >= 6 and spatial_span <= 0.048 and aspect <= 2.25:
             customer_cues += 1
             cues.append("sustained_seated_dine")
-        elif near_tw and spatial_span <= 0.048:
+        elif near_tw and spatial_span <= 0.048 and aspect < 2.30:
             customer_cues += 1
             cues.append("stationary_near_tableware")
         elif near_tw and spatial_span >= 0.050:
             waiter_cues += 1
             cues.append("mobile_with_tableware")
 
+        # Cue 4: Visual two-tone uniform/apron separation paired strictly with upright posture & solid detection
+        lab_diff, dl = self._measure_uniform_contrast(crop_bgr)
+        if aspect >= 2.25 and det_conf >= 0.45 and observations >= 4 and lab_diff >= 32.0 and dl >= 18.0:
+            waiter_cues += 1
+            cues.append("two_tone_uniform_contrast")
+
         # Decision mapping: strictly avoid forcing single-cue predictions
         if waiter_cues >= 2 and customer_cues == 0:
-            conf_w = 0.68 if waiter_cues >= 3 else 0.63
+            conf_w = 0.76 if waiter_cues >= 3 else 0.70
             probs = {
-                PersonRole.CUSTOMER: 0.16,
+                PersonRole.CUSTOMER: 0.12,
                 PersonRole.WAITER: conf_w,
                 PersonRole.MANAGER: 0.0,
-                PersonRole.UNKNOWN: round(1.0 - 0.16 - conf_w, 2),
+                PersonRole.UNKNOWN: round(1.0 - 0.12 - conf_w, 2),
             }
         elif customer_cues >= 2 and waiter_cues == 0:
             conf_c = 0.78 if customer_cues >= 3 else 0.70

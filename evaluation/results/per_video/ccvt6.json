@@ -29,17 +29,34 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 2.354
+    "processing_time_sec": 1.092
   },
   "occupancy_classification": {
-    "label": "NOT_APPLICABLE",
-    "skipped_reason": "Scene gate stayed NON_RESTAURANT (strict hierarchy)."
+    "video_path": "ccvt6.mp4",
+    "label": "EMPTY",
+    "confidence": 1.0,
+    "consistency": 1.0,
+    "extensible_occupancy_level": "EMPTY",
+    "scene_label": null,
+    "sampled_frames_evaluated": 18,
+    "total_video_frames": 1436,
+    "video_duration_sec": 28.72,
+    "visibility_pass_ratio": 1.0,
+    "max_customer_count": 0,
+    "mean_customer_count": 0.0,
+    "unique_customer_track_ids": 0,
+    "unique_staff_track_ids_excluded": 0,
+    "unique_unknown_track_ids": 0,
+    "mean_tableware_count": 0.0,
+    "role_inference_mode": "step4_role_classifier",
+    "uncertain_reason": null,
+    "processing_time_sec": 2.428
   },
   "tracking_and_roles": {
-    "processed_frames": 40,
-    "segment_start_frame": 698,
-    "processing_fps": 79.16,
-    "inference_time_sec": 0.505,
+    "processed_frames": 60,
+    "segment_start_frame": 688,
+    "processing_fps": 9.66,
+    "inference_time_sec": 6.211,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -51,6 +68,6 @@
     "track_summaries": []
   },
   "scene_match_provisional": false,
-  "occupancy_match_provisional": false,
-  "total_processing_time_sec": 3.696
+  "occupancy_match_provisional": true,
+  "total_processing_time_sec": 10.818
 }

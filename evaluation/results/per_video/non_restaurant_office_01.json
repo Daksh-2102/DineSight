@@ -8,5 +8,5 @@
   "status": "MISSING_FILE",
   "error": "Video file missing: dataset/videos/non_restaurant/office_01.mp4",
   "hardware": "CPU",
-  "total_processing_time_sec": 0.001
+  "total_processing_time_sec": 0.0
 }

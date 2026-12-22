@@ -47,21 +47,24 @@ class RegionOfInterest:
         region_type: str = "table",
         max_capacity: int = 2,
         tripwire_normalized: Optional[List[List[float]]] = None,
+        reliably_visible: bool = True,
     ):
         """
         Args:
             region_id: Unique string identifier (e.g. 'table_1', 'queue_zone').
             name: Human-readable display label (e.g. 'Table 1 (2-Seater)').
             polygon_normalized: List of [x, y] coordinates in [0.0, 1.0].
-            region_type: 'table', 'queue', or 'entrance'.
+            region_type: 'table', 'queue', 'entrance', 'service', or 'waiting'.
             max_capacity: Seating capacity (for tables).
             tripwire_normalized: Optional [[x1, y1], [x2, y2]] boundary line coordinates.
+            reliably_visible: Whether the camera view reliably covers this zone (FR-06).
         """
         self.region_id = str(region_id)
         self.name = str(name)
         self.region_type = region_type.lower()
         self.max_capacity = int(max_capacity)
         self.tripwire_normalized = tripwire_normalized
+        self.reliably_visible = bool(reliably_visible)
 
         # Validate coordinates
         self.polygon_normalized = self._validate_and_sanitize(polygon_normalized)
@@ -197,6 +200,8 @@ class ROIManager:
         self.queue_region: Optional[RegionOfInterest] = None
         self.entrance_region: Optional[RegionOfInterest] = None
         self.counter_region: Optional[RegionOfInterest] = None
+        self.waiting_region: Optional[RegionOfInterest] = None
+        self.service_zones: Dict[str, RegionOfInterest] = {}
 
         self.load_config(self.config_path)
 
@@ -215,6 +220,8 @@ class ROIManager:
         self.queue_region = None
         self.entrance_region = None
         self.counter_region = None
+        self.waiting_region = None
+        self.service_zones.clear()
 
         # 1. Parse Tables
         tables_data = data.get("tables", [])
@@ -229,6 +236,7 @@ class ROIManager:
                 polygon_normalized=poly,
                 region_type="table",
                 max_capacity=cap,
+                reliably_visible=t_data.get("reliably_visible", True),
             )
 
         # 2. Parse Queue
@@ -239,6 +247,7 @@ class ROIManager:
                 name=q_data.get("name", "Queue Zone"),
                 polygon_normalized=q_data["polygon"],
                 region_type="queue",
+                reliably_visible=q_data.get("reliably_visible", True),
             )
 
         # 3. Parse Entrance
@@ -250,6 +259,7 @@ class ROIManager:
                 polygon_normalized=e_data["polygon"],
                 region_type="entrance",
                 tripwire_normalized=e_data.get("tripwire"),
+                reliably_visible=e_data.get("reliably_visible", True),
             )
 
         # 4. Parse Service Counter
@@ -259,7 +269,29 @@ class ROIManager:
                 region_id=c_data.get("id", "counter_zone"),
                 name=c_data.get("name", "Service Counter"),
                 polygon_normalized=c_data["polygon"],
-                region_type="counter",
+                region_type="service",
+                reliably_visible=c_data.get("reliably_visible", True),
+            )
+
+        # 5. Parse Optional Waiting & Service Zones (FR-06)
+        if "waiting" in data and data["waiting"]:
+            w_data = data["waiting"]
+            self.waiting_region = RegionOfInterest(
+                region_id=w_data.get("id", "waiting_zone"),
+                name=w_data.get("name", "Waiting Zone"),
+                polygon_normalized=w_data["polygon"],
+                region_type="waiting",
+                reliably_visible=w_data.get("reliably_visible", True),
+            )
+
+        for sz in data.get("service_zones", []):
+            sid = sz.get("id", f"service_{len(self.service_zones) + 1}")
+            self.service_zones[sid] = RegionOfInterest(
+                region_id=sid,
+                name=sz.get("name", sid),
+                polygon_normalized=sz["polygon"],
+                region_type="service",
+                reliably_visible=sz.get("reliably_visible", True),
             )
 
     def get_representative_point(self, bbox: List[int]) -> Tuple[int, int]:

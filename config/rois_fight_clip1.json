@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "description": "DineSight AI - Calibrated ROIs for CCTV Video_ fight.mp4 (720x1280 vertical diner CCTV inside y=0.34..0.95)",
+  "video_source": "dataset/videos/incidents/cctv_fight_clip1.mp4",
+  "coordinate_type": "normalized",
+  "queue_supported": false,
+  "entrance_supported": false,
+  "tables": [
+    {
+      "id": "T1",
+      "name": "T1 (Left Stainless Table)",
+      "polygon": [[0.08, 0.50], [0.40, 0.50], [0.40, 0.65], [0.08, 0.65]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T2",
+      "name": "T2 (Foreground Right Table)",
+      "polygon": [[0.46, 0.65], [0.95, 0.65], [0.95, 0.90], [0.46, 0.90]],
+      "max_capacity": 4
+    },
+    {
+      "id": "T3",
+      "name": "T3 (Right Back Bench)",
+      "polygon": [[0.68, 0.50], [0.95, 0.50], [0.95, 0.64], [0.68, 0.64]],
+      "max_capacity": 4
+    }
+  ],
+  "counter": {
+    "id": "billing_counter",
+    "name": "Back Billing Counter & Aisle",
+    "polygon": [[0.18, 0.40], [0.76, 0.40], [0.76, 0.58], [0.18, 0.58]]
+  },
+  "queue": null,
+  "entrance": null
+}

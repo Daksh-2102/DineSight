@@ -203,6 +203,8 @@ def get_video_status(live_service: LiveStateService = Depends(get_live_service))
         "queue_unavailable_reason": runtime.get("queue_unavailable_reason"),
         "entrance_unavailable_reason": runtime.get("entrance_unavailable_reason"),
         "customer_count": runtime.get("customer_count", 0) if is_live else 0,
+        "waiter_count": runtime.get("waiter_count", 0) if is_live else 0,
+        "unknown_role_count": runtime.get("unknown_role_count", 0) if is_live else 0,
     }
 
 

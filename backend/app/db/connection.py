@@ -108,6 +108,36 @@ def _apply_sqlite_migrations(target_engine: Engine) -> None:
                     f"CREATE INDEX IF NOT EXISTS ix_{tbl}_session_id ON {tbl} (session_id)"
                 )
 
+        user_cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(user_accounts)").fetchall()]
+        if user_cols and "camera_permissions_json" not in user_cols:
+            conn.exec_driver_sql(
+                "ALTER TABLE user_accounts ADD COLUMN camera_permissions_json TEXT"
+            )
+
+        # Phase 2 backward-compatible migrations on temporal_events
+        te_cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(temporal_events)").fetchall()]
+        if te_cols:
+            extra_te_cols = {
+                "evidence_json": "TEXT",
+                "vlm_model_name": "VARCHAR(64)",
+                "vlm_confidence": "FLOAT",
+                "vlm_status": "VARCHAR(32)",
+            }
+            for col_name, col_type in extra_te_cols.items():
+                if col_name not in te_cols:
+                    conn.exec_driver_sql(f"ALTER TABLE temporal_events ADD COLUMN {col_name} {col_type}")
+
+        # Create SQLite FTS5 virtual table for BM25 lexical caption search (FR-32)
+        try:
+            conn.exec_driver_sql(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS event_fts USING fts5("
+                "event_id UNINDEXED, caption, vlm_description, tags, "
+                "tokenize='porter unicode61'"
+                ")"
+            )
+        except Exception:
+            pass
+
 
 def init_db(engine_override: Optional[Engine] = None) -> None:
     """
@@ -134,3 +164,4 @@ def reset_db(engine_override: Optional[Engine] = None) -> None:
 
     Base.metadata.drop_all(bind=target_engine)
     Base.metadata.create_all(bind=target_engine)
+    _apply_sqlite_migrations(target_engine)

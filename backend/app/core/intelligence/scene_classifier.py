@@ -48,35 +48,35 @@ RESTAURANT_IMAGENET_KEYWORDS = (
     "soup bowl",
     "water bottle",
     "tray",
+    "patio",
+    "tablecloth",
+    "rotisserie",
+    "ice cream",
+    "menu",
 )
 
 NON_RESTAURANT_IMAGENET_KEYWORDS = (
-    "desk",
     "desktop computer",
     "laptop",
     "monitor",
     "screen",
-    "library",
-    "bookshop",
     "grocery store",
     "shopping cart",
     "shopping basket",
-    "barbershop",
-    "barber chair",
-    "shoe shop",
-    "tobacco shop",
-    "toyshop",
     "printer",
     "photocopier",
-    "file",
     "hospital",
     "waiting room",
-    "cinema",
     "street sign",
     "traffic light",
     "crosswalk",
     "parking meter",
+    "unicycle",
+    "garbage truck",
+    "moving van",
 )
+
+COCO_DINING_CONTEXT_CLASSES = [39, 40, 41, 42, 43, 44, 45, 56, 60]
 
 
 @dataclass
@@ -142,6 +142,8 @@ class SceneClassifier:
         video_min_confidence: float = 0.60,
         video_min_consistency: float = 0.65,
         min_semantic_signal: float = 0.025,
+        enable_yolo_context: bool = True,
+        yolo_model_path: str = "data/models/yolov8n.pt",
         custom_predict_fn: Optional[Callable[[np.ndarray], Tuple[float, float, List[Tuple[str, float]]]]] = None,
     ):
         """
@@ -171,6 +173,9 @@ class SceneClassifier:
         self.video_min_confidence = float(video_min_confidence)
         self.video_min_consistency = float(video_min_consistency)
         self.min_semantic_signal = float(min_semantic_signal)
+        self.enable_yolo_context = bool(enable_yolo_context)
+        self.yolo_model_path = yolo_model_path
+        self._yolo_ctx_model: Any = None
         self._custom_predict_fn = custom_predict_fn
 
         if device is None:
@@ -255,6 +260,46 @@ class SceneClassifier:
         arr = (arr - self.IMAGENET_MEAN) / self.IMAGENET_STD
         tensor = torch.from_numpy(np.transpose(arr, (2, 0, 1))).unsqueeze(0)
         return tensor.to(self.device)
+
+    def _extract_yolo_dining_evidence(self, frame_bgr: np.ndarray) -> Dict[str, Any]:
+        """Extract COCO dining furniture/tableware evidence using YOLOv8n without training leakage."""
+        if not self.enable_yolo_context or not self.yolo_model_path or not os.path.exists(self.yolo_model_path):
+            return {"signal": 0.0, "chairs": 0, "tables": 0, "tableware": 0}
+        try:
+            if self._yolo_ctx_model is None:
+                os.environ.setdefault(
+                    "YOLO_CONFIG_DIR",
+                    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", ".ultralytics")),
+                )
+                from ultralytics import YOLO
+                self._yolo_ctx_model = YOLO(self.yolo_model_path)
+
+            res = self._yolo_ctx_model.predict(
+                source=frame_bgr,
+                conf=0.15,
+                classes=COCO_DINING_CONTEXT_CLASSES,
+                imgsz=640,
+                device="cuda" if self.device.type == "cuda" else "cpu",
+                verbose=False,
+            )
+            chairs = tables = tableware = 0
+            if res and len(res) > 0 and res[0].boxes is not None:
+                for cls_id in res[0].boxes.cls.cpu().numpy().astype(int):
+                    if cls_id == 56:
+                        chairs += 1
+                    elif cls_id == 60:
+                        tables += 1
+                    elif cls_id in (39, 40, 41, 42, 43, 44, 45):
+                        tableware += 1
+
+            # Require dining context cluster (>=1 dining table OR >=2 chairs OR chair+tableware)
+            if tables >= 1 or chairs >= 2 or (chairs >= 1 and tableware >= 1):
+                sig = min(0.65, 0.22 * tables + 0.08 * chairs + 0.06 * tableware)
+            else:
+                sig = 0.0
+            return {"signal": round(sig, 4), "chairs": chairs, "tables": tables, "tableware": tableware}
+        except Exception:
+            return {"signal": 0.0, "chairs": 0, "tables": 0, "tableware": 0}
 
     @staticmethod
     def _is_near_duplicate(
@@ -360,13 +405,21 @@ class SceneClassifier:
             else:
                 rest_mass = float(np.sum(probs[self._rest_indices])) if self._rest_indices else 0.0
                 non_mass = float(np.sum(probs[self._non_rest_indices])) if self._non_rest_indices else 0.0
+
+                top_ids = np.argsort(probs)[::-1][:5]
+                clues = [(self.categories[int(i)], round(float(probs[int(i)]), 3)) for i in top_ids]
+
+                # Fuse COCO dining-furniture & tableware object evidence from YOLOv8n when available
+                yolo_evidence = self._extract_yolo_dining_evidence(frame_bgr)
+                if yolo_evidence["signal"] > 0.0:
+                    rest_mass += yolo_evidence["signal"]
+                    if yolo_evidence["chairs"] or yolo_evidence["tables"]:
+                        clues.insert(0, (f"yolo_chairs({yolo_evidence['chairs']})_tables({yolo_evidence['tables']})", round(yolo_evidence["signal"], 3)))
+
                 raw_signal = rest_mass + non_mass
                 eps = 1e-6
                 p_rest = rest_mass / (raw_signal + eps) if raw_signal > 0 else 0.5
                 p_non = non_mass / (raw_signal + eps) if raw_signal > 0 else 0.5
-
-                top_ids = np.argsort(probs)[::-1][:5]
-                clues = [(self.categories[int(i)], round(float(probs[int(i)]), 3)) for i in top_ids]
 
         max_prob = max(p_rest, p_non)
         if (

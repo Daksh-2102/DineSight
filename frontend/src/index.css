@@ -101,6 +101,10 @@ html.light .text-white {
 
 html.light .bg-blue-600 .text-white,
 html.light .bg-blue-600.text-white,
+html.light .bg-purple-600 .text-white,
+html.light .bg-purple-600.text-white,
+html.light .bg-indigo-600 .text-white,
+html.light .bg-indigo-600.text-white,
 html.light .bg-emerald-600 .text-white,
 html.light .bg-emerald-600.text-white,
 html.light .bg-rose-600 .text-white,
@@ -163,6 +167,7 @@ html.light .text-cyan-300 {
   color: #0e7490 !important;
 }
 
+html.light .text-purple-300,
 html.light .text-purple-400 {
   color: #6d28d9 !important;
 }

@@ -1,35 +1,33 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useSystem } from '../../context/SystemContext';
 import {
   LayoutDashboard,
-  Map,
   Activity,
-  Users,
-  UtensilsCrossed,
   BarChart3,
-  Bell,
   Settings,
   Eye,
   ShieldCheck,
   X,
-  BrainCircuit,
-  Layers,
+  Award,
+  Sparkles,
 } from 'lucide-react';
 
 const navItems = [
-  { path: '/', label: 'Overview', icon: LayoutDashboard },
-  { path: '/floorplan', label: 'Live Floor Plan', icon: Map },
-  { path: '/monitor', label: 'Live Monitor', icon: Activity },
-  { path: '/queue', label: 'Queue Monitoring', icon: Users },
-  { path: '/tables', label: 'Table Management', icon: UtensilsCrossed },
-  { path: '/analytics', label: 'Analytics & Reports', icon: BarChart3 },
-  { path: '/intelligence', label: 'Scene Intelligence', icon: BrainCircuit },
-  { path: '/batch', label: 'Batch Evaluation', icon: Layers },
-  { path: '/alerts', label: 'Operational Alerts', icon: Bell },
-  { path: '/settings', label: 'System Settings', icon: Settings },
+  { path: '/', label: 'Overview', icon: LayoutDashboard, group: 'core', hint: 'Summary' },
+  { path: '/monitor', label: 'Floor & Camera', icon: Activity, group: 'core', hint: 'Live + Map' },
+  { path: '/events', label: 'Behavior, Fights & VLM', icon: Sparkles, group: 'intel', badge: 'P1' },
+  { path: '/waiters', label: 'Waiter & Service Quality', icon: Award, group: 'intel', badge: 'P2' },
+  { path: '/analytics', label: 'Analytics, Alerts & Eval', icon: BarChart3, group: 'intel' },
+  { path: '/settings', label: 'System Settings', icon: Settings, group: 'admin' },
 ];
 
 export function Sidebar({ isOpen = false, onClose }) {
+  const { user } = useSystem();
+  const isAdminOnly = user?.role === 'administrator';
+  const visibleItems = isAdminOnly ? navItems.filter((n) => n.group === 'admin') : navItems;
+  const coreItems = visibleItems.filter((n) => n.group === 'core');
+  const intelItems = visibleItems.filter((n) => n.group !== 'core');
   return (
     <>
       {isOpen && (
@@ -69,10 +67,12 @@ export function Sidebar({ isOpen = false, onClose }) {
 
         {/* Navigation menu */}
         <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-          <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-            Core Operations
-          </div>
-          {navItems.slice(0, 5).map((item) => {
+          {coreItems.length > 0 && (
+            <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              Core Operations
+            </div>
+          )}
+          {coreItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -98,7 +98,12 @@ export function Sidebar({ isOpen = false, onClose }) {
                         isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'
                       }`}
                     />
-                    <span>{item.label}</span>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.badge && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-500/20 text-purple-300 ring-1 ring-purple-500/30">
+                        {item.badge}
+                      </span>
+                    )}
                   </>
                 )}
               </NavLink>
@@ -106,9 +111,9 @@ export function Sidebar({ isOpen = false, onClose }) {
           })}
 
           <div className="px-3 pt-5 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-            Intelligence
+            {isAdminOnly ? 'Administration' : 'Intelligence & Supervisor'}
           </div>
-          {navItems.slice(5).map((item) => {
+          {intelItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -133,7 +138,12 @@ export function Sidebar({ isOpen = false, onClose }) {
                         isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'
                       }`}
                     />
-                    <span>{item.label}</span>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.badge && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-500/20 text-purple-300 ring-1 ring-purple-500/30">
+                        {item.badge}
+                      </span>
+                    )}
                   </>
                 )}
               </NavLink>

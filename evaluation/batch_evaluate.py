@@ -435,7 +435,7 @@ def run_batch_evaluation(
     role_checkpoint: Optional[str] = None,
     sample_interval_sec: float = 2.0,
     imgsz: int = 640,
-    conf_threshold: float = 0.25,
+    conf_threshold: float = 0.20,
     max_annotated_frames: int = 60,
     annotate_stride: int = 1,
     skip_annotated_video: bool = False,
@@ -693,7 +693,7 @@ def main():
     parser.add_argument("--role-checkpoint", default=None)
     parser.add_argument("--interval", type=float, default=2.0)
     parser.add_argument("--imgsz", type=int, default=640)
-    parser.add_argument("--conf", type=float, default=0.25)
+    parser.add_argument("--conf", type=float, default=0.20)
     parser.add_argument("--max-annotated-frames", type=int, default=60)
     parser.add_argument("--annotate-stride", type=int, default=1)
     parser.add_argument("--skip-annotated-video", action="store_true")
