@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSystem } from '../../context/SystemContext';
-import { Server, Video, RefreshCw, LogOut, UserCheck, Menu, Film, Sun, Moon } from 'lucide-react';
+import { Server, Video, RefreshCw, LogOut, UserCheck, PanelLeftClose, PanelLeftOpen, Film, Sun, Moon } from 'lucide-react';
 
 const ROUTE_TITLES = {
   '/': 'Operations Overview',
@@ -22,7 +22,7 @@ const ROUTE_TITLES = {
   '/settings': 'System Settings',
 };
 
-export function Navbar({ onRefresh, onOpenMenu }) {
+export function Navbar({ onRefresh, sidebarOpen = true, onToggleSidebar }) {
   const {
     isConnected,
     isPipelineActive,
@@ -42,15 +42,20 @@ export function Navbar({ onRefresh, onOpenMenu }) {
 
   return (
     <header className="h-16 bg-[#080d1a]/85 backdrop-blur-md border-b border-slate-800/80 px-4 md:px-6 flex items-center justify-between shrink-0 z-30">
-      {/* Left: Mobile Menu + Active View Breadcrumb */}
+      {/* Left: Slider Sidebar Toggle + Active View Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
-        {onOpenMenu && (
+        {onToggleSidebar && (
           <button
-            onClick={onOpenMenu}
-            className="md:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors"
-            aria-label="Open navigation menu"
+            onClick={onToggleSidebar}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+            title={sidebarOpen ? 'Slide sidebar closed' : 'Slide sidebar open'}
+            aria-label={sidebarOpen ? 'Slide sidebar closed' : 'Slide sidebar open'}
           >
-            <Menu className="h-4 w-4" />
+            {sidebarOpen ? (
+              <PanelLeftClose className="h-4 w-4 text-blue-400" />
+            ) : (
+              <PanelLeftOpen className="h-4 w-4 text-blue-400" />
+            )}
           </button>
         )}
         <div className="flex items-center gap-2 text-xs truncate">

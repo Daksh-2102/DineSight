@@ -636,6 +636,80 @@ class TemporalEventEngine:
                         )
                     )
 
+        # 2B. Service Desk / Counter Zone Tracking (Point 3, evaluated before table approaches for dispatch timing)
+        desk_zones: List[Tuple[str, Any]] = []
+        counter_roi = getattr(roi_manager, "counter_region", None)
+        if counter_roi is not None and getattr(counter_roi, "reliably_visible", True):
+            desk_zones.append((counter_roi.name or "Service Desk", counter_roi))
+        for _, sz in getattr(roi_manager, "service_zones", {}).items():
+            if getattr(sz, "reliably_visible", True):
+                desk_zones.append((sz.name or "Service Zone", sz))
+
+        if desk_zones:
+            active_in_desk: Dict[str, str] = {}
+            for d_name, d_roi in desk_zones:
+                for p in people_info:
+                    pt = (int(p["center"][0]), int(p["center"][1]))
+                    inside_d = d_roi.contains_point(pt, frame_width, frame_height)
+                    if not inside_d and hasattr(d_roi, "compute_bbox_overlap_ratio"):
+                        inside_d = d_roi.compute_bbox_overlap_ratio(p["bbox"], frame_width, frame_height) >= 0.25
+                    if inside_d:
+                        active_in_desk[p["label"]] = d_name
+                        st_d = self._desk_presence.get(p["label"])
+                        if st_d is None:
+                            self._desk_presence[p["label"]] = {
+                                "zone_name": d_name,
+                                "enter_sec": video_time_sec,
+                                "enter_utc": frame_utc,
+                                "last_seen_sec": video_time_sec,
+                                "obs": 1,
+                                "role": p["role"],
+                            }
+                        else:
+                            st_d["last_seen_sec"] = video_time_sec
+                            st_d["obs"] += 1
+
+            for lbl in list(self._desk_presence.keys()):
+                st_d = self._desk_presence[lbl]
+                if lbl not in active_in_desk and (video_time_sec - st_d["last_seen_sec"]) >= 1.5:
+                    self._desk_presence.pop(lbl, None)
+                    dwell = round(max(0.0, st_d["last_seen_sec"] - st_d["enter_sec"]), 2)
+                    if st_d["obs"] >= 2 and (video_time_sec - self._last_desk_event_ts.get(lbl, -999.0)) >= 12.0:
+                        self._last_desk_event_ts[lbl] = video_time_sec
+                        is_staff = st_d["role"] in ("STAFF_CANDIDATE", "STAFF_CONFIRMED") or lbl.startswith("S-")
+                        if is_staff:
+                            self._staff_last_desk_departure[lbl] = st_d["last_seen_sec"]
+                        evt_name = "STAFF_AT_SERVICE_DESK" if is_staff else "SERVICE_DESK_VISIT"
+                        emitted.append(
+                            StructuredTemporalEvent(
+                                event_id=f"evt_{uuid.uuid4().hex[:12]}",
+                                event_type=evt_name,
+                                camera_id=self.camera_id,
+                                session_id=self.session_id,
+                                start_ts=st_d["enter_utc"],
+                                end_ts=frame_utc,
+                                duration_sec=dwell,
+                                zone_label=st_d["zone_name"],
+                                table_id=None,
+                                track_ids=[lbl],
+                                method="rule",
+                                model_version=RULE_MODEL_VERSION,
+                                confidence=0.80 if is_staff else 0.72,
+                                severity="Informational",
+                                system_caption=(
+                                    f"{lbl} visited {st_d['zone_name']} ({dwell:.1f}s dwell) at {self._utc_str(frame_utc)}."
+                                ),
+                                evidence={
+                                    "trigger": "service_desk_roi_dwell",
+                                    "zone_name": st_d["zone_name"],
+                                    "dwell_sec": dwell,
+                                    "observations": st_d["obs"],
+                                    "role_status": st_d["role"],
+                                },
+                                metadata={"video_time_sec": round(video_time_sec, 2), "dwell_sec": dwell},
+                            )
+                        )
+
         # 3. STAFF_APPROACHED_TABLE (strict separation of detection, role & event confidence)
         staff_people = [p for p in people_info if p["role"] in ("STAFF_CANDIDATE", "STAFF_CONFIRMED")]
         for table_id, table_roi in getattr(roi_manager, "tables", {}).items():
@@ -758,82 +832,6 @@ class TemporalEventEngine:
                                     metadata={"video_time_sec": round(video_time_sec, 2)},
                                 )
                             )
-
-        # 3B. Service Desk / Counter Zone Tracking (Point 3)
-        desk_zones: List[Tuple[str, Any]] = []
-        counter_roi = getattr(roi_manager, "counter_region", None)
-        if counter_roi is not None and getattr(counter_roi, "reliably_visible", True):
-            desk_zones.append((counter_roi.name or "Service Desk", counter_roi))
-        for _, sz in getattr(roi_manager, "service_zones", {}).items():
-            if getattr(sz, "reliably_visible", True):
-                desk_zones.append((sz.name or "Service Zone", sz))
-
-        if desk_zones:
-            active_in_desk: Dict[str, str] = {}
-            for d_name, d_roi in desk_zones:
-                for p in people_info:
-                    pt = (int(p["center"][0]), int(p["center"][1]))
-                    inside_d = d_roi.contains_point(pt, frame_width, frame_height)
-                    if not inside_d and hasattr(d_roi, "compute_bbox_overlap_ratio"):
-                        inside_d = d_roi.compute_bbox_overlap_ratio(p["bbox"], frame_width, frame_height) >= 0.25
-                    if inside_d:
-                        active_in_desk[p["label"]] = d_name
-                        st_d = self._desk_presence.get(p["label"])
-                        if st_d is None:
-                            self._desk_presence[p["label"]] = {
-                                "zone_name": d_name,
-                                "enter_sec": video_time_sec,
-                                "enter_utc": frame_utc,
-                                "last_seen_sec": video_time_sec,
-                                "obs": 1,
-                                "role": p["role"],
-                            }
-                        else:
-                            st_d["last_seen_sec"] = video_time_sec
-                            st_d["obs"] += 1
-                        break
-
-            for lbl in list(self._desk_presence.keys()):
-                st_d = self._desk_presence[lbl]
-                # Emit completed desk visit once person leaves desk for >= 1.5s after >= 2 obs
-                if lbl not in active_in_desk and (video_time_sec - st_d["last_seen_sec"]) >= 1.5:
-                    self._desk_presence.pop(lbl, None)
-                    dwell = round(max(0.0, st_d["last_seen_sec"] - st_d["enter_sec"]), 2)
-                    if st_d["obs"] >= 2 and (video_time_sec - self._last_desk_event_ts.get(lbl, -999.0)) >= 12.0:
-                        self._last_desk_event_ts[lbl] = video_time_sec
-                        is_staff = st_d["role"] in ("STAFF_CANDIDATE", "STAFF_CONFIRMED") or lbl.startswith("S-")
-                        if is_staff:
-                            self._staff_last_desk_departure[lbl] = st_d["last_seen_sec"]
-                        evt_name = "STAFF_AT_SERVICE_DESK" if is_staff else "SERVICE_DESK_VISIT"
-                        emitted.append(
-                            StructuredTemporalEvent(
-                                event_id=f"evt_{uuid.uuid4().hex[:12]}",
-                                event_type=evt_name,
-                                camera_id=self.camera_id,
-                                session_id=self.session_id,
-                                start_ts=st_d["enter_utc"],
-                                end_ts=frame_utc,
-                                duration_sec=dwell,
-                                zone_label=st_d["zone_name"],
-                                table_id=None,
-                                track_ids=[lbl],
-                                method="rule",
-                                model_version=RULE_MODEL_VERSION,
-                                confidence=0.80 if is_staff else 0.72,
-                                severity="Informational",
-                                system_caption=(
-                                    f"{lbl} visited {st_d['zone_name']} ({dwell:.1f}s dwell) at {self._utc_str(frame_utc)}."
-                                ),
-                                evidence={
-                                    "trigger": "service_desk_roi_dwell",
-                                    "zone_name": st_d["zone_name"],
-                                    "dwell_sec": dwell,
-                                    "observations": st_d["obs"],
-                                    "role_status": st_d["role"],
-                                },
-                                metadata={"video_time_sec": round(video_time_sec, 2), "dwell_sec": dwell},
-                            )
-                        )
 
         # 4. Candidate UNUSUAL_INTERACTION
         if len(people_info) >= 2 and (video_time_sec - self._last_unusual_ts) >= 20.0:

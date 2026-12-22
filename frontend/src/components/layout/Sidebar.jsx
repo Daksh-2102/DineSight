@@ -8,7 +8,7 @@ import {
   Settings,
   Eye,
   ShieldCheck,
-  X,
+  PanelLeftClose,
   Award,
   Sparkles,
 } from 'lucide-react';
@@ -22,12 +22,17 @@ const navItems = [
   { path: '/settings', label: 'System Settings', icon: Settings, group: 'admin' },
 ];
 
-export function Sidebar({ isOpen = false, onClose }) {
+export function Sidebar({ isOpen = true, onClose, onToggle }) {
   const { user } = useSystem();
   const isAdminOnly = user?.role === 'administrator';
   const visibleItems = isAdminOnly ? navItems.filter((n) => n.group === 'admin') : navItems;
   const coreItems = visibleItems.filter((n) => n.group === 'core');
   const intelItems = visibleItems.filter((n) => n.group !== 'core');
+  const handleNavClick = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768 && onClose) {
+      onClose();
+    }
+  };
   return (
     <>
       {isOpen && (
@@ -37,10 +42,14 @@ export function Sidebar({ isOpen = false, onClose }) {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#080d1a] border-r border-slate-800/80 flex flex-col shrink-0 select-none transform transition-transform duration-200 md:static md:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
+        aria-hidden={!isOpen}
+        className={`fixed inset-y-0 left-0 z-50 bg-[#080d1a] flex flex-col shrink-0 select-none overflow-hidden transition-all duration-300 ease-in-out md:static ${
+          isOpen
+            ? 'w-64 translate-x-0 opacity-100 border-r border-slate-800/80'
+            : 'w-64 -translate-x-full opacity-0 border-r-0 pointer-events-none md:w-0'
         }`}
       >
+        <div className="w-64 h-full flex flex-col shrink-0">
         {/* Brand header */}
         <div className="h-16 px-5 border-b border-slate-800/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -54,13 +63,14 @@ export function Sidebar({ isOpen = false, onClose }) {
               </p>
             </div>
           </div>
-          {onClose && (
+          {(onToggle || onClose) && (
             <button
-              onClick={onClose}
-              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
-              aria-label="Close navigation menu"
+              onClick={onToggle || onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+              title="Slide sidebar closed"
+              aria-label="Slide sidebar closed"
             >
-              <X className="h-4 w-4" />
+              <PanelLeftClose className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -79,7 +89,7 @@ export function Sidebar({ isOpen = false, onClose }) {
                 key={item.path}
                 to={item.path}
                 end={item.path === '/'}
-                onClick={() => onClose && onClose()}
+                onClick={handleNavClick}
                 className={({ isActive }) =>
                   `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
                     isActive
@@ -119,7 +129,7 @@ export function Sidebar({ isOpen = false, onClose }) {
               <NavLink
                 key={item.path}
                 to={item.path}
-                onClick={() => onClose && onClose()}
+                onClick={handleNavClick}
                 className={({ isActive }) =>
                   `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
                     isActive
@@ -165,6 +175,7 @@ export function Sidebar({ isOpen = false, onClose }) {
               Local edge inference • Zero biometric storage
             </p>
           </div>
+        </div>
         </div>
       </aside>
     </>

@@ -30,7 +30,7 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 4.082,
+    "processing_time_sec": 1.357,
     "frame_predictions": [
       {
         "frame_index": 0,
@@ -263,7 +263,7 @@
     "mean_tableware_count": 0.0,
     "role_inference_mode": "step4_role_classifier",
     "uncertain_reason": null,
-    "processing_time_sec": 7.687,
+    "processing_time_sec": 2.426,
     "frame_predictions": [
       {
         "frame_index": 0,
@@ -558,8 +558,8 @@
   "tracking_and_roles": {
     "processed_frames": 10,
     "segment_start_frame": 121,
-    "processing_fps": 32.32,
-    "inference_time_sec": 0.309,
+    "processing_fps": 92.07,
+    "inference_time_sec": 0.109,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -570,5 +570,5 @@
     "annotated_video_path": "evaluation/results\\annotated_videos\\ccvt3_annotated.mp4",
     "track_summaries": []
   },
-  "total_processing_time_sec": 13.608
+  "total_processing_time_sec": 4.36
 }
