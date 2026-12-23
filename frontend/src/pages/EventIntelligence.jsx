@@ -17,46 +17,182 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Search,
   AlertTriangle,
+  MapPin,
+  Users,
 } from 'lucide-react';
 
+const CATEGORY_META = {
+  VOICE_BOX_COMMAND: {
+    label: 'Voice Request',
+    style: 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30',
+  },
+  UNUSUAL_INTERACTION: {
+    label: 'Fight / Unusual',
+    style: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+  },
+  CUSTOMER_WAITING_ASSISTANCE: {
+    label: 'Needs Help / Waiting',
+    style: 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
+  },
+  CUSTOMER_SEATED: {
+    label: 'Customer Seated',
+    style: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
+  },
+  STAFF_APPROACHED_TABLE: {
+    label: 'Waiter Arrived',
+    style: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
+  },
+  SERVICE_DELIVERY_ACTIVITY: {
+    label: 'Service Delivered',
+    style: 'bg-teal-500/15 text-teal-300 ring-teal-500/30',
+  },
+  CUSTOMER_LEFT: {
+    label: 'Customer Left',
+    style: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
+  },
+  SERVICE_DESK_VISIT: {
+    label: 'Counter Visit',
+    style: 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30',
+  },
+  STAFF_AT_SERVICE_DESK: {
+    label: 'Waiter at Desk',
+    style: 'bg-blue-500/15 text-blue-300 ring-blue-500/30',
+  },
+  CUSTOMER_ENTERED: {
+    label: 'Guest Entered',
+    style: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
+  },
+  BEHAVIOR_SUMMARY: {
+    label: 'Behavior Summary',
+    style: 'bg-purple-500/15 text-purple-300 ring-purple-500/30',
+  },
+};
+
 const CATEGORY_OPTIONS = [
-  'CUSTOMER_ENTERED',
+  'UNUSUAL_INTERACTION',
+  'VOICE_BOX_COMMAND',
+  'CUSTOMER_WAITING_ASSISTANCE',
   'CUSTOMER_SEATED',
   'STAFF_APPROACHED_TABLE',
-  'CUSTOMER_LEFT',
   'SERVICE_DELIVERY_ACTIVITY',
-  'CUSTOMER_WAITING_ASSISTANCE',
-  'UNUSUAL_INTERACTION',
+  'CUSTOMER_LEFT',
+  'SERVICE_DESK_VISIT',
   'BEHAVIOR_SUMMARY',
 ];
 
 function CategoryBadge({ type }) {
-  const styles = {
-    CUSTOMER_ENTERED: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
-    CUSTOMER_SEATED: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
-    STAFF_APPROACHED_TABLE: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
-    CUSTOMER_LEFT: 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30',
-    CUSTOMER_WAITING_ASSISTANCE: 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
-    SERVICE_DELIVERY_ACTIVITY: 'bg-teal-500/15 text-teal-300 ring-teal-500/30',
-    UNUSUAL_INTERACTION: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+  const meta = CATEGORY_META[type] || {
+    label: String(type || 'Event').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
+    style: 'bg-slate-700/40 text-slate-300 ring-slate-600',
   };
   return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ring-1 ${
-        styles[type] || 'bg-slate-700/40 text-slate-300 ring-slate-600'
-      }`}
-    >
-      {type}
+    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ring-1 ${meta.style}`}>
+      {meta.label}
     </span>
   );
+}
+
+function formatFriendlyCamera(camId) {
+  if (!camId || camId === 'cam_main') return 'Main Camera';
+  const cleaned = String(camId)
+    .replace(/^cam_inc_/, '')
+    .replace(/^cam_/, '')
+    .replaceAll('_', ' ');
+  return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatFriendlyVideoName(video) {
+  if (!video) return '';
+  const base = String(video.video_id || video.filename || '')
+    .replace(/^inc_/, '')
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return video.category === 'incident_upload' ? `${base} (Fight / Incident)` : base;
+}
+
+function formatFriendlyTime(iso) {
+  if (!iso) return 'Unknown time';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function formatReadableCaption(ev) {
+  const raw = String(ev.system_caption || '').trim();
+  if (!raw) return 'Operational event recorded on camera.';
+
+  if (ev.event_type === 'VOICE_BOX_COMMAND') {
+    const match = raw.match(/:\s*(.+)$/);
+    const spoken = match ? match[1].trim() : raw;
+    const tableLabel = ev.table_id ? `Table ${ev.table_id}` : 'A table';
+    if (/\border|bring|burger|pizza|pasta|food|fries|drink|cola|coffee|tea\b/i.test(spoken)) {
+      return `${tableLabel} ordered / asked: “${spoken}”`;
+    }
+    if (/\bbill|check|pay|receipt\b/i.test(spoken)) {
+      return `${tableLabel} asked for the bill: “${spoken}”`;
+    }
+    if (/\bwater|napkin|refill|cutlery\b/i.test(spoken)) {
+      return `${tableLabel} requested a refill: “${spoken}”`;
+    }
+    return `${tableLabel} voice request: “${spoken}”`;
+  }
+
+  return raw
+    .replaceAll('STAFF_CANDIDATE', 'Staff')
+    .replaceAll('CUSTOMER_CANDIDATE', 'Guest')
+    .replace(/\bS-(\d+)\b/g, 'Waiter #$1')
+    .replace(/\bC-(\d+)\b/g, 'Guest #$1')
+    .replace(/\bU-(\d+)\b/g, 'Person #$1');
+}
+
+function formatReadableTracks(trackIds) {
+  if (!Array.isArray(trackIds) || trackIds.length === 0) return [];
+  return trackIds
+    .filter((t) => !String(t).startsWith('VBOX-'))
+    .map((tid) => {
+      const s = String(tid);
+      if (s.startsWith('S-')) return `Waiter #${s.slice(2)}`;
+      if (s.startsWith('C-')) return `Guest #${s.slice(2)}`;
+      if (s.startsWith('U-')) return `Person #${s.slice(2)}`;
+      return `Track ${s}`;
+    });
+}
+
+function buildPageNumbers(current, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = new Set([1, totalPages, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('...');
+    out.push(sorted[i]);
+  }
+  return out;
 }
 
 export function EventIntelligence() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [hubTab, setHubTab] = useState(searchParams.get('tab') || 'behavior');
   const [events, setEvents] = useState([]);
+  const [totalEvents, setTotalEvents] = useState(0);
+  const [totalClipsCount, setTotalClipsCount] = useState(0);
+  const [totalVlmCount, setTotalVlmCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [searchText, setSearchText] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(searchParams.get('video') || 'inc_georgia_wing_fight');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -66,22 +202,19 @@ export function EventIntelligence() {
   const [clipMeta, setClipMeta] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzingBeh, setAnalyzingBeh] = useState(false);
+  const [batchVlmRunning, setBatchVlmRunning] = useState(false);
   const [useLocalVlm, setUseLocalVlm] = useState(true);
   const [behResult, setBehResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState(null);
   const [error, setError] = useState(null);
 
-  const loadEvents = async (cat = categoryFilter) => {
-    setLoading(true);
-    setError(null);
+  const loadVideos = async () => {
     try {
-      const [evRes, supCatRes, intCatRes] = await Promise.all([
-        supervisorService.getEvents({ event_type: cat || undefined, limit: 80 }),
+      const [supCatRes, intCatRes] = await Promise.all([
         supervisorService.getSupervisorVideos().catch(() => ({ videos: [] })),
         intelligenceService.getVideos().catch(() => ({ videos: [] })),
       ]);
-      setEvents(evRes?.events || []);
       const supList = supCatRes?.videos || [];
       const fallbackList = (intCatRes?.videos || []).filter((v) => v.exists);
       const avail = supList.length ? supList : fallbackList;
@@ -92,19 +225,59 @@ export function EventIntelligence() {
       } else if (avail.length && !avail.find((v) => v.video_id === selectedVideo)) {
         setSelectedVideo(avail[0].video_id);
       }
+    } catch {
+      // Keep default video list silently
+    }
+  };
+
+  const loadEvents = async (opts = {}) => {
+    const cat = opts.category !== undefined ? opts.category : categoryFilter;
+    const targetPage = opts.page !== undefined ? opts.page : page;
+    const targetSize = opts.pageSize !== undefined ? opts.pageSize : pageSize;
+    const query = opts.search !== undefined ? opts.search : appliedSearch;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const evRes = await supervisorService.getEvents({
+        event_type: cat || undefined,
+        search: query || undefined,
+        limit: targetSize,
+        offset: (targetPage - 1) * targetSize,
+      });
+      const list = evRes?.events || [];
+      setEvents(list);
+      setTotalEvents(evRes?.total ?? list.length);
+      setTotalClipsCount(evRes?.unique_clips ?? list.filter((e) => Boolean(e.clip_id)).length);
+      setTotalVlmCount(evRes?.vlm_described ?? list.filter((e) => Boolean(e.vlm_description)).length);
     } catch (err) {
-      setError(err.message || 'Failed to load Event Intelligence timeline.');
+      setError(err.message || 'Failed to load events.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadEvents('');
+    loadVideos();
     return () => {
       if (clipUrl) URL.revokeObjectURL(clipUrl);
     };
   }, []);
+
+  useEffect(() => {
+    loadEvents({ page, pageSize, category: categoryFilter, search: appliedSearch });
+  }, [page, pageSize, categoryFilter, appliedSearch]);
+
+  const handleCategoryClick = (cat) => {
+    setCategoryFilter(cat);
+    setPage(1);
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setAppliedSearch(searchText.trim());
+    setPage(1);
+  };
 
   const handleAnalyzeVideo = async () => {
     setAnalyzing(true);
@@ -117,9 +290,10 @@ export function EventIntelligence() {
         120
       );
       setStatusMsg(
-        `Processed ${res.processed_frames} frames on ${selectedVideo}: emitted ${res.events_emitted} structured events and ${res.clips_saved} deduplicated clips in ${res.elapsed_sec}s.`
+        `Scanned ${res.processed_frames} frames and added ${res.events_emitted} events (${res.clips_saved} clips saved) in ${res.elapsed_sec}s.`
       );
-      await loadEvents(categoryFilter);
+      setPage(1);
+      await loadEvents({ page: 1 });
     } catch (err) {
       setError(err.message || 'Event extraction failed.');
     } finally {
@@ -140,13 +314,33 @@ export function EventIntelligence() {
       );
       setBehResult(res);
       setStatusMsg(
-        `Body-language & VLM analysis complete for ${selectedVideo} (${res.behavior_insights?.sampled_frames || 0} frames, VLM=${res.vlm_insight?.status}).`
+        `Behavior analysis finished (${res.behavior_insights?.sampled_frames || 0} frames checked, AI note status: ${res.vlm_insight?.status}).`
       );
-      await loadEvents(categoryFilter);
+      setPage(1);
+      await loadEvents({ page: 1 });
     } catch (err) {
-      setError(err.message || 'Behavior & VLM analysis failed.');
+      setError(err.message || 'Behavior & AI analysis failed.');
     } finally {
       setAnalyzingBeh(false);
+    }
+  };
+
+  const handleBatchVlm = async () => {
+    setBatchVlmRunning(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await supervisorService.batchDescribeVlm(3);
+      setStatusMsg(
+        res.processed > 0
+          ? `Added plain-English AI descriptions to ${res.processed} priority clip(s).`
+          : 'All priority clips already have AI descriptions.'
+      );
+      await loadEvents();
+    } catch (err) {
+      setError(err.message || 'Batch AI description failed.');
+    } finally {
+      setBatchVlmRunning(false);
     }
   };
 
@@ -168,7 +362,7 @@ export function EventIntelligence() {
       setClipUrl(url);
       setClipMeta(meta);
     } catch (err) {
-      setError(err.message || 'Unable to load authenticated clip.');
+      setError(err.message || 'Unable to load video clip.');
     }
   };
 
@@ -176,12 +370,10 @@ export function EventIntelligence() {
     setError(null);
     try {
       const res = await supervisorService.triggerEventVlm(ev.event_id);
-      setStatusMsg(
-        `VLM task status for ${ev.event_id}: ${res.vlm_status} (exploratory, never modifies rule evidence).`
-      );
-      await loadEvents(categoryFilter);
+      setStatusMsg(`AI description queued (${res.vlm_status}). Original camera evidence is untouched.`);
+      await loadEvents();
     } catch (err) {
-      setError(err.message || 'VLM trigger failed.');
+      setError(err.message || 'AI description failed.');
     }
   };
 
@@ -189,84 +381,102 @@ export function EventIntelligence() {
     setExpandedEvidence((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const uniqueClips = new Set(events.map((e) => e.clip_id).filter(Boolean)).size;
-  const vlmDescribed = events.filter((e) => Boolean(e.vlm_description)).length;
+  const totalPages = Math.max(1, Math.ceil(totalEvents / pageSize));
+  const startIdx = totalEvents === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endIdx = Math.min(totalEvents, page * pageSize);
 
   return (
     <div className="space-y-6">
-      {/* Unified Point 1 Header & Runner */}
-      <div className="ds-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-purple-400" />
-            Point 1: Behavior, Fight Detection &amp; VLM Insights
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            One unified hub for 17-keypoint posture analysis, fighting/unusual event spikes, natural-language search, incident confirmation &amp; local SmolVLM descriptions
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={selectedVideo}
-            onChange={(e) => setSelectedVideo(e.target.value)}
-            className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs"
-          >
-            {videos.map((v) => (
-              <option key={v.video_id} value={v.video_id}>
-                {v.video_id} ({v.filename}){v.category === 'incident_upload' ? ' [Incident Upload]' : ''}
-              </option>
-            ))}
-          </select>
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-300 px-2.5 py-2 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useLocalVlm}
-              onChange={(e) => setUseLocalVlm(e.target.checked)}
-              className="rounded border-slate-600 text-purple-500"
-            />
-            Local SmolVLM Scene Description
-          </label>
+      {/* Clean Two-Row Page Header */}
+      <div className="ds-card p-6 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
+              <Sparkles className="h-6 w-6 text-purple-400 shrink-0" />
+              Behavior, Fights &amp; AI Insights
+            </h1>
+            <p className="text-sm text-slate-400 mt-1 max-w-2xl">
+              Review unusual events, guest body language, waiter arrivals, and voice requests — with video clips and plain-English AI summaries.
+            </p>
+          </div>
           <button
-            onClick={handleAnalyzeBehaviorVlm}
-            disabled={analyzingBeh || analyzing}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold text-white"
-          >
-            {analyzingBeh ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-            {analyzingBeh ? 'Analyzing Pose & VLM...' : 'Analyze Behavior & VLM'}
-          </button>
-          <button
-            onClick={handleAnalyzeVideo}
-            disabled={analyzing || analyzingBeh}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold text-white"
-          >
-            {analyzing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Cpu className="h-3.5 w-3.5" />}
-            {analyzing ? 'Extracting Events...' : 'Run Event Engine'}
-          </button>
-          <button
-            onClick={() => loadEvents(categoryFilter)}
+            onClick={() => loadEvents()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium"
+            className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200 transition-colors"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
         </div>
+
+        {/* Neat Action Bar */}
+        <div className="pt-4 border-t border-slate-800/80 flex flex-col xl:flex-row xl:items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 flex-1">
+            <select
+              value={selectedVideo}
+              onChange={(e) => setSelectedVideo(e.target.value)}
+              className="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium min-w-[240px]"
+            >
+              {videos.map((v) => (
+                <option key={v.video_id} value={v.video_id}>
+                  {formatFriendlyVideoName(v)}
+                </option>
+              ))}
+            </select>
+            <label className="inline-flex items-center gap-2 text-sm text-slate-300 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={useLocalVlm}
+                onChange={(e) => setUseLocalVlm(e.target.checked)}
+                className="rounded border-slate-600 text-purple-500 h-4 w-4"
+              />
+              Include AI Scene Notes
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={handleAnalyzeBehaviorVlm}
+              disabled={analyzingBeh || analyzing}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-sm font-semibold text-white shadow-sm"
+            >
+              {analyzingBeh ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {analyzingBeh ? 'Analyzing...' : 'Analyze Behavior'}
+            </button>
+            <button
+              onClick={handleAnalyzeVideo}
+              disabled={analyzing || analyzingBeh}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-sm font-semibold text-white shadow-sm"
+            >
+              {analyzing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Cpu className="h-4 w-4" />}
+              {analyzing ? 'Extracting...' : 'Extract Events'}
+            </button>
+            <button
+              onClick={handleBatchVlm}
+              disabled={batchVlmRunning || analyzingBeh || analyzing}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-semibold text-white shadow-sm"
+              title="Generates AI summaries for up to 3 important clips (safe for laptop CPU)"
+            >
+              <Sparkles className={`h-4 w-4 ${batchVlmRunning ? 'animate-spin' : ''}`} />
+              {batchVlmRunning ? 'Describing...' : 'Describe Top 3 Clips'}
+            </button>
+          </div>
+        </div>
       </div>
 
-      {error && <ErrorBanner message={error} onRetry={() => loadEvents(categoryFilter)} />}
+      {error && <ErrorBanner message={error} onRetry={() => loadEvents()} />}
       {statusMsg && (
-        <div className="rounded-xl bg-blue-500/10 border border-blue-500/30 p-3 text-xs text-blue-200">
+        <div className="rounded-xl bg-blue-500/10 border border-blue-500/30 px-4 py-3 text-sm text-blue-200">
           {statusMsg}
         </div>
       )}
 
-      {/* Point 1 Sub-Navigation Tabs */}
+      {/* Sub-Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
         {[
-          { id: 'behavior', label: 'Behavior, Fights & VLM Timeline', icon: Sparkles },
-          { id: 'search', label: 'Natural-Language Video Search', icon: Search },
-          { id: 'incidents_scene', label: 'Verify Incidents & Scene Classifier', icon: AlertTriangle },
+          { id: 'behavior', label: 'Event Timeline & AI Notes', icon: Sparkles },
+          { id: 'search', label: 'Search Videos by Words', icon: Search },
+          { id: 'incidents_scene', label: 'Review Incidents & Scene Check', icon: AlertTriangle },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = hubTab === tab.id;
@@ -277,13 +487,13 @@ export function EventIntelligence() {
                 setHubTab(tab.id);
                 setSearchParams(tab.id === 'behavior' ? {} : { tab: tab.id });
               }}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 active
                   ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-4 w-4" />
               {tab.label}
             </button>
           );
@@ -301,265 +511,487 @@ export function EventIntelligence() {
 
       {hubTab === 'behavior' && (
       <>
-
-      {/* Behavior, Body Language & VLM Operational Insights Panel */}
-      {behResult && (
-        <div className="ds-card p-5 space-y-4 border border-purple-500/30">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <h2 className="text-sm font-bold flex items-center gap-2 text-purple-300">
-              <Sparkles className="h-4 w-4" />
-              Body Language, Behaviour &amp; VLM Operational Insights ({behResult.video_id})
-            </h2>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                behResult.behavior_insights?.unusual_activity_flagged
-                  ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40'
-                  : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-              }`}
-            >
-              {behResult.behavior_insights?.unusual_activity_flagged
-                ? `Unusual / Altercation Flagged (${behResult.behavior_insights?.altercation_candidates_count} spikes)`
-                : 'Normal Dining & Service Activity'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-2">
-              <div className="text-[10px] font-bold uppercase text-blue-400">
-                17-Keypoint Pose &amp; Body Language Summary (YOLOv8n-Pose)
-              </div>
-              <p className="text-slate-200">{behResult.behavior_insights?.operational_insight}</p>
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
-                {Object.entries(behResult.behavior_insights?.posture_distribution || {}).map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-slate-950 p-2 border border-slate-800/80">
-                    <div className="text-[10px] text-slate-400">{k}</div>
-                    <div className="text-sm font-bold text-white">{v}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {(behResult.behavior_insights?.top_body_language_cues || []).map((c) => (
-                  <span key={c.cue} className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-amber-300">
-                    {c.cue}: {c.count}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-2">
-              <div className="text-[10px] font-bold uppercase text-purple-300">
-                VLM Scene &amp; Behaviour Description ({behResult.vlm_insight?.model_name || 'Local VLM'})
-              </div>
-              {behResult.vlm_insight?.description ? (
-                <p className="text-slate-200 leading-relaxed">{behResult.vlm_insight.description}</p>
-              ) : (
-                <p className="text-slate-400 italic">
-                  Status: {behResult.vlm_insight?.status}
-                  {behResult.vlm_insight?.error ? ` — ${behResult.vlm_insight.error}` : ''}
-                </p>
-              )}
-              <div className="text-[10px] font-mono text-slate-500">
-                Latency: {behResult.vlm_insight?.latency_ms}ms | Conf: {behResult.vlm_insight?.confidence ?? 'N/A'} | Incidents Created: {behResult.incidents_created}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard title="Structured Events" value={events.length} subtitle="Chronological operational log" icon={Clock} />
-        <MetricCard title="Linked Video Clips" value={uniqueClips} subtitle="Deduplicated w/ SHA-256" icon={Film} />
-        <MetricCard title="Rule Engine Version" value="temporal_rules_v1.2" subtitle="Deterministic evidence" icon={ShieldCheck} />
-        <MetricCard title="VLM Descriptions" value={vlmDescribed} subtitle="Optional async (off by default)" icon={Sparkles} />
-      </div>
-
-      {/* Category Filter Bar */}
-      <div className="ds-card p-3.5 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-slate-400 font-semibold mr-1">Filter Category:</span>
-        <button
-          onClick={() => {
-            setCategoryFilter('');
-            loadEvents('');
-          }}
-          className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
-            categoryFilter === '' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          All
-        </button>
-        {CATEGORY_OPTIONS.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => {
-              setCategoryFilter(cat);
-              loadEvents(cat);
-            }}
-            className={`px-3 py-1 rounded-full text-[11px] font-mono ${
-              categoryFilter === cat ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Split View: Clip Inspector + Deterministic vs Model-Generated Details */}
-      {selectedEvent && (
-        <div className="ds-card p-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="flex items-center gap-2">
-                <Film className="h-4 w-4 text-blue-400" />
-                Event Clip Evidence ({selectedEvent.clip_id || 'No clip saved'})
+        {/* Latest Behavior & AI Summary Card */}
+        {behResult && (
+          <div className="ds-card p-5 space-y-4 border border-purple-500/30">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h2 className="text-base font-bold flex items-center gap-2 text-purple-300">
+                <Sparkles className="h-5 w-5" />
+                Latest Analysis Summary
+              </h2>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                  behResult.behavior_insights?.unusual_activity_flagged
+                    ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40'
+                    : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
+                }`}
+              >
+                {behResult.behavior_insights?.unusual_activity_flagged
+                  ? `Alert: Unusual Activity (${behResult.behavior_insights?.altercation_candidates_count} spikes)`
+                  : 'Normal Activity'}
               </span>
-              <span className="font-mono text-[10px] text-slate-400">{selectedEvent.camera_id}</span>
-            </div>
-            {clipUrl ? (
-              <video
-                key={clipUrl}
-                controls
-                autoPlay
-                muted
-                playsInline
-                preload="auto"
-                src={clipUrl}
-                className="w-full max-h-72 rounded-xl bg-black"
-              />
-            ) : (
-              <div className="h-48 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-xs text-slate-500">
-                No clip linked or clip was purged under retention policy.
-              </div>
-            )}
-            {clipMeta && (
-              <div className="text-[10px] font-mono text-slate-400 break-all">
-                SHA-256: {clipMeta.sha256_checksum} | Duration: {clipMeta.duration_sec}s | Retention: {clipMeta.retention_class}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                Deterministic Rule Record (Primary Truth Layer)
-              </div>
-              <div className="font-semibold text-slate-100">{selectedEvent.system_caption}</div>
-              <div className="text-[11px] text-slate-400 font-mono">
-                Method: {selectedEvent.method} | Model: {selectedEvent.model_version} | Conf: {Math.round((selectedEvent.confidence || 0) * 100)}%
-              </div>
-              <pre className="mt-2 p-2.5 rounded-lg bg-slate-950 text-[10px] font-mono text-slate-300 overflow-x-auto">
-                {JSON.stringify(selectedEvent.evidence || {}, null, 2)}
-              </pre>
             </div>
 
-            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Optional Model-Generated VLM Description (Never Overwrites Rules)
-                </span>
-                <button
-                  onClick={() => handleTriggerVlm(selectedEvent)}
-                  className="px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-[10px] font-semibold"
-                >
-                  Run Async VLM
-                </button>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm">
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-3">
+                <div className="text-xs font-bold uppercase text-blue-400">
+                  Body Language &amp; Posture
+                </div>
+                <p className="text-slate-200 leading-relaxed">{behResult.behavior_insights?.operational_insight}</p>
+                <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
+                  {Object.entries(behResult.behavior_insights?.posture_distribution || {}).map(([k, v]) => (
+                    <div key={k} className="rounded-lg bg-slate-950 p-2.5 border border-slate-800/80">
+                      <div className="text-xs text-slate-400">{k.replaceAll('_', ' ')}</div>
+                      <div className="text-lg font-bold text-white">{v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {behResult.behavior_insights?.needs_assistance_flagged && (
+                    <span className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300">
+                      Guest raised hand ({behResult.behavior_insights?.attention_raised_hand_events}x)
+                    </span>
+                  )}
+                  {(behResult.behavior_insights?.top_body_language_cues || []).map((c) => (
+                    <span key={c.cue} className="px-2.5 py-1 rounded-full bg-slate-800 text-xs text-amber-300">
+                      {c.cue.replaceAll('_', ' ')}: {c.count}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="text-xs text-slate-300">
-                {selectedEvent.vlm_description ? (
-                  <p>{selectedEvent.vlm_description}</p>
+
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+                <div className="text-xs font-bold uppercase text-purple-300">
+                  AI Scene Description
+                </div>
+                {behResult.vlm_insight?.description ? (
+                  <p className="text-slate-200 leading-relaxed">{behResult.vlm_insight.description}</p>
                 ) : (
-                  <p className="text-slate-500 italic">
-                    Status: {selectedEvent.vlm_status || 'disabled'} — deterministic rule record remains authoritative.
+                  <p className="text-slate-400 italic">
+                    Status: {behResult.vlm_insight?.status}
+                    {behResult.vlm_insight?.error ? ` — ${behResult.vlm_insight.error}` : ''}
                   </p>
                 )}
               </div>
-              {selectedEvent.vlm_model_name && (
-                <div className="text-[10px] font-mono text-slate-400">
-                  VLM Model: {selectedEvent.vlm_model_name} ({selectedEvent.vlm_model_version}) | Conf:{' '}
-                  {selectedEvent.vlm_confidence ?? 'N/A'}
-                </div>
-              )}
             </div>
           </div>
+        )}
+
+        {/* KPI Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricCard
+            title="Total Events"
+            value={totalEvents}
+            subtitle={categoryFilter || appliedSearch ? 'Matching current filter' : 'Across all analyzed videos'}
+            icon={Clock}
+            explain={{
+              title: 'Total Temporal Events',
+              result: totalEvents,
+              basis: 'SQLite COUNT(*) of recorded events matching your current camera permissions, category filter, and search query.',
+              formula: 'count(temporal_events WHERE filters match)',
+              parameters: [
+                { name: 'total_matching', value: totalEvents },
+                { name: 'category_filter', value: categoryFilter || 'All' },
+                { name: 'search_query', value: appliedSearch || 'None' },
+                { name: 'page_size', value: pageSize },
+                { name: 'current_page', value: `${page} / ${totalPages}` },
+              ],
+              rules: [
+                'Paginated server-side via LIMIT / OFFSET',
+                'Combines rule-based camera events, pose checks, and voice box commands',
+              ],
+            }}
+          />
+          <MetricCard
+            title="With Video Clips"
+            value={totalClipsCount}
+            subtitle="Ready to play & verify"
+            icon={Film}
+            color="emerald"
+            explain={{
+              title: 'Events With Video Clips',
+              result: totalClipsCount,
+              basis: 'Subset of matching events that have a deduplicated, SHA-256 checksummed MP4 clip saved on disk.',
+              formula: 'count(temporal_events WHERE clip_id IS NOT NULL)',
+              parameters: [
+                { name: 'events_with_clips', value: totalClipsCount },
+                { name: 'total_matching', value: totalEvents },
+                { name: 'clip_coverage', value: totalEvents > 0 ? `${Math.round((totalClipsCount / totalEvents) * 100)}%` : '0%' },
+              ],
+              rules: [
+                'Clips are deduplicated per scope/event window to save laptop disk space',
+                'Playback is authenticated & logged in the audit trail',
+              ],
+              calculation: totalEvents > 0 ? `${totalClipsCount} / ${totalEvents} = ${Math.round((totalClipsCount / totalEvents) * 100)}% linked` : '0 events',
+            }}
+          />
+          <MetricCard
+            title="AI Scene Notes"
+            value={totalVlmCount}
+            subtitle="Plain-English SmolVLM notes"
+            icon={Sparkles}
+            color="purple"
+            explain={{
+              title: 'AI Scene Notes (SmolVLM-256M)',
+              result: totalVlmCount,
+              basis: 'Matching events that have a generated natural-language scene & body-language description from local SmolVLM-256M-Instruct.',
+              formula: 'count(temporal_events WHERE vlm_description IS NOT EMPTY)',
+              parameters: [
+                { name: 'described_events', value: totalVlmCount },
+                { name: 'total_matching', value: totalEvents },
+                { name: 'model_id', value: 'SmolVLM-256M-Instruct' },
+                { name: 'device', value: 'CPU (local cached)' },
+              ],
+              rules: [
+                'Runs lazily on demand or via "Describe Top 3 Clips" (keeps laptop responsive)',
+                'Never overwrites deterministic rule evidence or timestamps',
+              ],
+            }}
+          />
+          <MetricCard
+            title="Detection Engine"
+            value="Rules v1.2"
+            subtitle="Fast CPU pose + rule checks"
+            icon={ShieldCheck}
+            color="amber"
+            explain={{
+              title: 'Lightweight Edge Detection Stack',
+              result: 'CPU-Safe',
+              basis: 'Active on-device models processing video feeds without cloud APIs or face recognition.',
+              formula: 'YOLOv8n + ByteTrack + YOLOv8n-Pose + Temporal Rules + SmolVLM-256M',
+              parameters: [
+                { name: 'object_detector', value: 'yolov8n.pt (6.5 MB)' },
+                { name: 'pose_model', value: 'yolov8n-pose.pt (6.8 MB)' },
+                { name: 'tracker', value: 'ByteTrack (session-scoped)' },
+                { name: 'vlm_model', value: 'SmolVLM-256M-Instruct' },
+                { name: 'biometrics_stored', value: '0 (none)' },
+              ],
+              rules: [
+                'No GPU required — tuned for laptop CPU',
+                'Raises alerts from kinematics, ROI overlap, and wait duration rules',
+              ],
+            }}
+          />
         </div>
-      )}
 
-      {/* Chronological Event Timeline */}
-      <div className="ds-card p-5 space-y-3">
-        <h2 className="text-sm font-semibold">Operational Event Timeline ({events.length})</h2>
-        {events.length === 0 ? (
-          <p className="text-xs text-slate-500 py-8 text-center">
-            No temporal events recorded yet. Select a video above and click &ldquo;Run Event Engine&rdquo;.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {events.map((ev) => {
-              const isExp = Boolean(expandedEvidence[ev.event_id]);
+        {/* Search + Friendly Category Filter Bar */}
+        <div className="ds-card p-5 space-y-3.5">
+          <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder='Search events (e.g. "T2", "bill", "burger", "altercation")...'
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white"
+            >
+              Search
+            </button>
+            {(appliedSearch || categoryFilter) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchText('');
+                  setAppliedSearch('');
+                  setCategoryFilter('');
+                  setPage(1);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200"
+              >
+                Clear
+              </button>
+            )}
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-1">
+              Show:
+            </span>
+            <button
+              onClick={() => handleCategoryClick('')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                categoryFilter === ''
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              All Events
+            </button>
+            {CATEGORY_OPTIONS.map((cat) => {
+              const label = CATEGORY_META[cat]?.label || cat;
               return (
-                <div
-                  key={ev.event_id}
-                  className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-2"
+                <button
+                  key={cat}
+                  onClick={() => handleCategoryClick(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    categoryFilter === cat
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
                 >
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CategoryBadge type={ev.event_type} />
-                        <span className="text-xs font-mono text-slate-300">{ev.camera_id}</span>
-                        {ev.table_id && (
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-blue-300">
-                            Table {ev.table_id}
-                          </span>
-                        )}
-                        {(ev.track_ids || []).map((tid) => (
-                          <span key={tid} className="px-2 py-0.5 rounded bg-slate-800/80 text-[10px] font-mono text-amber-300">
-                            Track {tid}
-                          </span>
-                        ))}
-                        <span className="text-[11px] text-slate-400">
-                          conf {Math.round((ev.confidence || 0) * 100)}% • {ev.method} ({ev.model_version})
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-200">{ev.system_caption}</p>
-                      <div className="text-[10px] font-mono text-slate-500">
-                        Start: {ev.start_ts} {ev.end_ts && ev.end_ts !== ev.start_ts ? `| End: ${ev.end_ts}` : ''} | Duration: {ev.duration_sec}s
-                      </div>
-                      {ev.vlm_description && (
-                        <div className="text-[11px] text-purple-300 bg-purple-500/10 border border-purple-500/20 rounded-lg px-2.5 py-1 mt-1">
-                          VLM Hypothesis: {ev.vlm_description}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => toggleEvidence(ev.event_id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]"
-                      >
-                        Evidence
-                        {isExp ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                      </button>
-                      <button
-                        onClick={() => handlePlayEventClip(ev)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 text-[11px] font-semibold"
-                      >
-                        <Play className="h-3 w-3" />
-                        {ev.clip_id ? 'Inspect & Play Clip' : 'Inspect'}
-                      </button>
-                    </div>
-                  </div>
-
-                  {isExp && (
-                    <pre className="p-2.5 rounded-lg bg-slate-950 text-[10px] font-mono text-slate-300 overflow-x-auto border border-slate-800/80">
-                      {JSON.stringify(ev.evidence || {}, null, 2)}
-                    </pre>
-                  )}
-                </div>
+                  {label}
+                </button>
               );
             })}
           </div>
+        </div>
+
+        {/* Video Clip & Details Drawer */}
+        {selectedEvent && (
+          <div className="ds-card p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 border border-blue-500/30">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  <Film className="h-4 w-4 text-blue-400" />
+                  Video Evidence
+                </span>
+                <span className="text-xs text-slate-400">{formatFriendlyCamera(selectedEvent.camera_id)}</span>
+              </div>
+              {clipUrl ? (
+                <video
+                  key={clipUrl}
+                  controls
+                  autoPlay
+                  muted
+                  playsInline
+                  preload="auto"
+                  src={clipUrl}
+                  className="w-full max-h-80 rounded-xl bg-black"
+                />
+              ) : (
+                <div className="h-52 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-sm text-slate-400">
+                  No video clip saved for this event.
+                </div>
+              )}
+              {clipMeta && (
+                <div className="text-xs text-slate-400">
+                  Duration: <span className="font-semibold text-slate-200">{clipMeta.duration_sec}s</span> • Saved safely ({clipMeta.retention_class})
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <CategoryBadge type={selectedEvent.event_type} />
+                  <span className="text-xs text-slate-400">
+                    {formatFriendlyTime(selectedEvent.start_ts)}
+                  </span>
+                </div>
+                <p className="text-base font-semibold text-slate-100 leading-snug pt-1">
+                  {formatReadableCaption(selectedEvent)}
+                </p>
+                <div className="text-xs text-slate-400">
+                  {selectedEvent.table_id ? `Table ${selectedEvent.table_id} • ` : ''}
+                  {formatFriendlyCamera(selectedEvent.camera_id)} • Confidence {Math.round((selectedEvent.confidence || 0) * 100)}%
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4" />
+                    AI Scene Description
+                  </span>
+                  <button
+                    onClick={() => handleTriggerVlm(selectedEvent)}
+                    className="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-xs font-semibold"
+                  >
+                    Generate AI Note
+                  </button>
+                </div>
+                <div className="text-sm text-slate-200 leading-relaxed">
+                  {selectedEvent.vlm_description ? (
+                    <p>{selectedEvent.vlm_description}</p>
+                  ) : (
+                    <p className="text-slate-400 italic">
+                      No AI note yet ({selectedEvent.vlm_status || 'not run'}). Click &ldquo;Generate AI Note&rdquo; to describe this clip.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="text-right">
+                <button
+                  onClick={() => setSelectedEvent(null)}
+                  className="text-xs font-semibold text-slate-400 hover:text-slate-200"
+                >
+                  Close preview ×
+                </button>
+              </div>
+            </div>
+          </div>
         )}
-      </div>
+
+        {/* Paginated, Human-Readable Operational Event Timeline */}
+        <div className="ds-card p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-800/80">
+            <div>
+              <h2 className="text-lg font-bold">Operational Event Timeline</h2>
+              <p className="text-sm text-slate-400 mt-0.5">
+                {totalEvents === 0
+                  ? 'No matching events'
+                  : `Showing ${startIdx}–${endIdx} of ${totalEvents} events`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 text-sm">
+              <span className="text-slate-400">Per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-medium"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="py-12 text-center text-sm text-slate-400 flex items-center justify-center gap-2">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              Loading events...
+            </div>
+          ) : events.length === 0 ? (
+            <p className="text-sm text-slate-500 py-10 text-center">
+              No events match your current filter. Try clearing the search or analyzing a video above.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {events.map((ev) => {
+                const isExp = Boolean(expandedEvidence[ev.event_id]);
+                const people = formatReadableTracks(ev.track_ids);
+                return (
+                  <div
+                    key={ev.event_id}
+                    className="rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 p-4 sm:p-5 transition-colors space-y-3"
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                      <div className="space-y-2 min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <CategoryBadge type={ev.event_type} />
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-300">
+                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                            {ev.table_id ? `Table ${ev.table_id} · ` : ''}
+                            {formatFriendlyCamera(ev.camera_id)}
+                          </span>
+                          {people.length > 0 && (
+                            <span className="inline-flex items-center gap-1 text-xs text-amber-300 font-medium">
+                              <Users className="h-3.5 w-3.5" />
+                              {people.join(', ')}
+                            </span>
+                          )}
+                          <span className="text-xs text-slate-400">
+                            • {formatFriendlyTime(ev.start_ts)}
+                            {ev.duration_sec > 0 ? ` • ${Math.round(ev.duration_sec)}s` : ''}
+                          </span>
+                        </div>
+
+                        <p className="text-[15px] font-medium text-slate-100 leading-snug">
+                          {formatReadableCaption(ev)}
+                        </p>
+
+                        {ev.vlm_description && (
+                          <div className="text-sm text-purple-300 bg-purple-500/10 border border-purple-500/20 rounded-xl px-3.5 py-2 leading-relaxed">
+                            <span className="font-semibold">AI Note: </span>
+                            {ev.vlm_description}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <button
+                          onClick={() => toggleEvidence(ev.event_id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200"
+                        >
+                          Details
+                          {isExp ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        </button>
+                        <button
+                          onClick={() => handlePlayEventClip(ev)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-sm"
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                          {ev.clip_id ? 'Watch Clip' : 'Inspect'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExp && (
+                      <div className="pt-3 border-t border-slate-800/80 space-y-2 text-xs text-slate-400">
+                        <div className="flex flex-wrap gap-4 font-mono">
+                          <span>Confidence: {Math.round((ev.confidence || 0) * 100)}%</span>
+                          <span>Method: {ev.method}</span>
+                          <span>Version: {ev.model_version}</span>
+                          <span>Event ID: {ev.event_id}</span>
+                        </div>
+                        <pre className="p-3 rounded-xl bg-slate-950 text-xs font-mono text-slate-300 overflow-x-auto border border-slate-800/80">
+                          {JSON.stringify(ev.evidence || {}, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Clean Pagination Controls */}
+          {totalEvents > 0 && (
+            <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="text-sm text-slate-400">
+                Page <span className="font-semibold text-slate-200">{page}</span> of{' '}
+                <span className="font-semibold text-slate-200">{totalPages}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm font-medium text-slate-200"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Prev
+                </button>
+                {buildPageNumbers(page, totalPages).map((num, idx) =>
+                  num === '...' ? (
+                    <span key={`gap-${idx}`} className="px-2 text-slate-500 text-sm">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={num}
+                      onClick={() => setPage(num)}
+                      className={`min-w-[38px] px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                        page === num
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  )
+                )}
+                <button
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm font-medium text-slate-200"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </>
       )}
     </div>

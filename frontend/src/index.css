@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+/* Larger, easier-to-read base font rhythm */
   html {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
   }
 
   body {
@@ -99,16 +101,19 @@ html.light .text-white {
   color: #0f172a !important;
 }
 
-html.light .bg-blue-600 .text-white,
-html.light .bg-blue-600.text-white,
-html.light .bg-purple-600 .text-white,
-html.light .bg-purple-600.text-white,
-html.light .bg-indigo-600 .text-white,
-html.light .bg-indigo-600.text-white,
-html.light .bg-emerald-600 .text-white,
-html.light .bg-emerald-600.text-white,
-html.light .bg-rose-600 .text-white,
-html.light .bg-rose-600.text-white,
+/* Preserve crisp white text inside ALL filled accent buttons (including /90 opacity modifiers) */
+html.light [class*="bg-blue-600"].text-white,
+html.light [class*="bg-blue-600"] .text-white,
+html.light [class*="bg-purple-600"].text-white,
+html.light [class*="bg-purple-600"] .text-white,
+html.light [class*="bg-indigo-600"].text-white,
+html.light [class*="bg-indigo-600"] .text-white,
+html.light [class*="bg-emerald-600"].text-white,
+html.light [class*="bg-emerald-600"] .text-white,
+html.light [class*="bg-rose-600"].text-white,
+html.light [class*="bg-rose-600"] .text-white,
+html.light [class*="bg-amber-600"].text-white,
+html.light [class*="bg-amber-600"] .text-white,
 html.light .from-blue-500.text-white,
 html.light .from-blue-600.text-white {
   color: #ffffff !important;
@@ -208,4 +213,119 @@ html.light ::-webkit-scrollbar-thumb {
 }
 html.light ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* ============================================================================
+   Smooth Glassmorphic Hover Explanation Popover (Dark & Light Themes)
+   ============================================================================ */
+.ds-explain-popover {
+  border-radius: 18px;
+  overflow: visible;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.ds-explain-dark {
+  background: rgba(12, 20, 38, 0.94);
+  border: 1px solid rgba(100, 116, 139, 0.38);
+  box-shadow:
+    0 24px 55px -16px rgba(0, 0, 0, 0.85),
+    0 8px 20px -8px rgba(15, 23, 42, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+}
+
+.ds-explain-light {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow:
+    0 24px 50px -16px rgba(15, 23, 42, 0.22),
+    0 6px 18px -6px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+}
+
+.ds-explain-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.ds-explain-dark .ds-explain-arrow {
+  background: rgba(12, 20, 38, 0.96);
+  border: 1px solid rgba(100, 116, 139, 0.38);
+}
+
+.ds-explain-light .ds-explain-arrow {
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+}
+
+.ds-explain-dark .ds-explain-heading,
+.ds-explain-dark .ds-explain-value {
+  color: #f8fafc;
+}
+.ds-explain-light .ds-explain-heading,
+.ds-explain-light .ds-explain-value {
+  color: #0f172a;
+}
+
+.ds-explain-dark .ds-explain-muted {
+  color: #cbd5e1;
+}
+.ds-explain-light .ds-explain-muted {
+  color: #475569;
+}
+
+.ds-explain-dark .ds-explain-label {
+  color: #94a3b8;
+}
+.ds-explain-light .ds-explain-label {
+  color: #64748b;
+}
+
+.ds-explain-dark .ds-explain-surface {
+  background: rgba(2, 6, 23, 0.58);
+  border: 1px solid rgba(51, 65, 85, 0.55);
+  color: #e2e8f0;
+}
+.ds-explain-light .ds-explain-surface {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+
+.ds-explain-dark .ds-explain-divider {
+  border-top: 1px solid rgba(51, 65, 85, 0.5);
+}
+.ds-explain-light .ds-explain-divider {
+  border-top: 1px solid #e2e8f0;
+}
+
+.ds-explain-dark .ds-explain-math {
+  background: rgba(37, 99, 235, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+}
+.ds-explain-light .ds-explain-math {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+}
+
+.ds-explain-dark .ds-explain-close {
+  color: #94a3b8;
+}
+.ds-explain-dark .ds-explain-close:hover {
+  background: rgba(51, 65, 85, 0.65);
+  color: #f8fafc;
+}
+.ds-explain-light .ds-explain-close {
+  color: #64748b;
+}
+.ds-explain-light .ds-explain-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
 }

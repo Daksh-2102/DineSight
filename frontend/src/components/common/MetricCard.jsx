@@ -1,4 +1,5 @@
 import React from 'react';
+import { ExplainHover } from './ExplainHover';
 
 export function MetricCard({
   title,
@@ -8,6 +9,7 @@ export function MetricCard({
   color = 'blue',
   trend = null,
   loading = false,
+  explain = null,
 }) {
   const colorStyles = {
     blue: {
@@ -41,27 +43,27 @@ export function MetricCard({
     border: 'hover:border-slate-700',
   };
 
-  return (
+  const cardBody = (
     <div
-      className={`group relative overflow-hidden rounded-2xl bg-[#0b1120]/90 border border-slate-800/80 p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_10px_28px_-14px_rgba(0,0,0,0.75)] transition-all duration-200 hover:-translate-y-0.5 ${colorStyles.border}`}
+      className={`group relative overflow-hidden rounded-2xl bg-[#0b1120]/90 border border-slate-800/80 p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03),0_10px_28px_-14px_rgba(0,0,0,0.75)] transition-all duration-200 hover:-translate-y-0.5 h-full ${colorStyles.border}`}
     >
       {/* Subtle top semantic hairline */}
       <div className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${colorStyles.accent}`} />
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 pr-5">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {title}
           </p>
           {loading ? (
             <div className="mt-2.5 h-8 w-24 animate-pulse rounded-lg bg-slate-800" />
           ) : (
-            <h3 className="mt-1.5 text-2xl sm:text-[26px] font-bold tracking-tight text-white tabular-metrics">
+            <h3 className="mt-1.5 text-2xl sm:text-[28px] font-bold tracking-tight text-white tabular-metrics leading-tight">
               {value}
             </h3>
           )}
           {subtitle && (
-            <p className="mt-1 text-xs text-slate-400 truncate">{subtitle}</p>
+            <p className="mt-1.5 text-xs sm:text-[13px] text-slate-400 leading-snug">{subtitle}</p>
           )}
         </div>
         {Icon && (
@@ -84,5 +86,13 @@ export function MetricCard({
         </div>
       )}
     </div>
+  );
+
+  return explain ? (
+    <ExplainHover explain={explain} className="h-full">
+      {cardBody}
+    </ExplainHover>
+  ) : (
+    cardBody
   );
 }

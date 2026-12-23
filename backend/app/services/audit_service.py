@@ -200,12 +200,12 @@ def seed_srs_defaults(db: Session) -> None:
         },
         {
             "model_name": "local_vlm_adapter",
-            "version": "qwen2-vl-optional-v1",
+            "version": "SmolVLM-256M-Instruct",
             "capability": "clip_scene_description",
-            "license_name": "Apache-2.0 (Optional)",
-            "status": "disabled",
-            "device": "GPU/Batch",
-            "notes": "Disabled by default (FR-15/FR-16); event-triggered, local-only, labelled hypothesis.",
+            "license_name": "Apache-2.0 (HuggingFaceTB)",
+            "status": "active",
+            "device": "CPU (local cached)",
+            "notes": "Lightweight local SmolVLM-256M-Instruct (~256M params); event-triggered, local-only, labelled hypothesis.",
         },
     ]
 
@@ -213,4 +213,10 @@ def seed_srs_defaults(db: Session) -> None:
         existing = db.query(ModelRegistryEntry).filter(ModelRegistryEntry.model_name == m["model_name"]).first()
         if not existing:
             db.add(ModelRegistryEntry(**m))
+        elif m["model_name"] == "local_vlm_adapter" and existing.version == "qwen2-vl-optional-v1":
+            existing.version = m["version"]
+            existing.license_name = m["license_name"]
+            existing.status = m["status"]
+            existing.device = m["device"]
+            existing.notes = m["notes"]
     db.commit()

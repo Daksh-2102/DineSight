@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSystem } from '../../context/SystemContext';
 import { Server, Video, RefreshCw, LogOut, UserCheck, PanelLeftClose, PanelLeftOpen, Film, Sun, Moon } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
 const ROUTE_TITLES = {
   '/': 'Operations Overview',
@@ -119,6 +120,9 @@ export function Navbar({ onRefresh, sidebarOpen = true, onToggleSidebar }) {
             {lastSync.toLocaleTimeString()}
           </span>
         )}
+
+        {/* Live Notifications Bell & Urgent Toast */}
+        <NotificationBell />
 
         {/* Authenticated User Role Pill */}
         {user && (

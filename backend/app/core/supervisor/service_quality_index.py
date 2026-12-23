@@ -207,46 +207,128 @@ def compute_rsqi(
     ]
 
     r_subs: Dict[str, Dict[str, Any]] = {}
+    mean_first_sec: Optional[float] = None
+    on_time_count = 0
     if approached:
-        r1 = sum(_promptness_g(float(s["time_to_first_approach_sec"]), t_good, t_poor) for s in approached) / len(approached)
-        r2 = sum(1 for s in approached if float(s["time_to_first_approach_sec"]) <= t_delay) / len(approached)
-        r_subs["R1_approach_promptness"] = {"value": round(r1, 4), "status": "available"}
-        r_subs["R2_on_time_rate"] = {"value": round(r2, 4), "status": "available"}
+        first_times = [float(s["time_to_first_approach_sec"]) for s in approached]
+        mean_first_sec = round(sum(first_times) / len(first_times), 2)
+        on_time_count = sum(1 for t in first_times if t <= t_delay)
+        r1 = sum(_promptness_g(t, t_good, t_poor) for t in first_times) / len(first_times)
+        r2 = on_time_count / len(first_times)
+        r_subs["R1_approach_promptness"] = {
+            "value": round(r1, 4),
+            "status": "available",
+            "params": {
+                "approached_seatings": len(approached),
+                "mean_first_approach_sec": mean_first_sec,
+                "T_good_sec": t_good,
+                "T_poor_sec": t_poor,
+                "weight": float(rsqi_weights.get("R1_approach_promptness", 0.0)),
+            },
+        }
+        r_subs["R2_on_time_rate"] = {
+            "value": round(r2, 4),
+            "status": "available",
+            "params": {
+                "on_time_seatings": on_time_count,
+                "approached_seatings": len(approached),
+                "T_delay_sec": t_delay,
+                "weight": float(rsqi_weights.get("R2_on_time_rate", 0.0)),
+            },
+        }
     else:
-        r_subs["R1_approach_promptness"] = {"value": None, "status": "unavailable"}
-        r_subs["R2_on_time_rate"] = {"value": None, "status": "unavailable"}
+        r_subs["R1_approach_promptness"] = {"value": None, "status": "unavailable", "params": {"approached_seatings": 0, "T_good_sec": t_good, "T_poor_sec": t_poor}}
+        r_subs["R2_on_time_rate"] = {"value": None, "status": "unavailable", "params": {"approached_seatings": 0, "T_delay_sec": t_delay}}
 
     tot_occ = sum(float(s.get("occupied_duration_sec", 0.0) or 0.0) for s in seatings)
     tot_unatt = sum(float(s.get("unattended_duration_sec", 0.0) or 0.0) for s in seatings)
+    u_all: Optional[float] = None
     if tot_occ > 0:
         u_all = tot_unatt / tot_occ
         r3 = max(0.0, 1.0 - min(1.0, u_all / u_max))
-        r_subs["R3_attendance_continuity"] = {"value": round(r3, 4), "status": "available"}
+        r_subs["R3_attendance_continuity"] = {
+            "value": round(r3, 4),
+            "status": "available",
+            "params": {
+                "total_unattended_sec": round(tot_unatt, 2),
+                "total_occupied_sec": round(tot_occ, 2),
+                "unattended_ratio": round(u_all, 4),
+                "U_max": u_max,
+                "weight": float(rsqi_weights.get("R3_attendance_continuity", 0.0)),
+            },
+        }
     else:
-        r_subs["R3_attendance_continuity"] = {"value": None, "status": "unavailable"}
+        r_subs["R3_attendance_continuity"] = {"value": None, "status": "unavailable", "params": {"total_occupied_sec": 0, "U_max": u_max}}
 
+    inc_per_100: Optional[float] = None
     if len(seatings) > 0:
         inc_per_100 = (float(verified_incidents_count) / len(seatings)) * 100.0
         r4 = max(0.0, 1.0 - min(1.0, inc_per_100 / i_max))
-        r_subs["R4_incident_rate"] = {"value": round(r4, 4), "status": "available"}
+        r_subs["R4_incident_rate"] = {
+            "value": round(r4, 4),
+            "status": "available",
+            "params": {
+                "verified_incidents": verified_incidents_count,
+                "total_seatings": len(seatings),
+                "incidents_per_100": round(inc_per_100, 2),
+                "I_max_per_100": i_max,
+                "weight": float(rsqi_weights.get("R4_incident_rate", 0.0)),
+            },
+        }
     else:
-        r_subs["R4_incident_rate"] = {"value": None, "status": "unavailable"}
+        r_subs["R4_incident_rate"] = {"value": None, "status": "unavailable", "params": {"verified_incidents": verified_incidents_count, "total_seatings": 0, "I_max_per_100": i_max}}
 
     workloads = [float(sm.get("attributed_seatings_count", 0)) for sm in staff_metrics]
+    mean_wl: Optional[float] = None
+    std_wl: Optional[float] = None
+    cv_wl: Optional[float] = None
     if len(workloads) >= 2 and (sum(workloads) / len(workloads)) > 0:
         mean_wl = sum(workloads) / len(workloads)
         std_wl = math.sqrt(sum((w - mean_wl) ** 2 for w in workloads) / len(workloads))
-        cv = std_wl / mean_wl
-        r5 = max(0.0, 1.0 - min(1.0, cv / cv_max))
-        r_subs["R5_workload_balance"] = {"value": round(r5, 4), "status": "available", "note": "Unequal workload may reflect planned sections."}
+        cv_wl = std_wl / mean_wl
+        r5 = max(0.0, 1.0 - min(1.0, cv_wl / cv_max))
+        r_subs["R5_workload_balance"] = {
+            "value": round(r5, 4),
+            "status": "available",
+            "note": "Unequal workload may reflect planned sections.",
+            "params": {
+                "active_staff_tracks": len(workloads),
+                "tracks_with_seatings": sum(1 for x in workloads if x > 0),
+                "mean_seatings_per_track": round(mean_wl, 3),
+                "std_seatings": round(std_wl, 3),
+                "cv": round(cv_wl, 3),
+                "CV_max": cv_max,
+                "weight": float(rsqi_weights.get("R5_workload_balance", 0.0)),
+            },
+        }
     else:
-        r_subs["R5_workload_balance"] = {"value": None, "status": "unavailable", "note": "Needs >=2 active staff tracks."}
+        r_subs["R5_workload_balance"] = {"value": None, "status": "unavailable", "note": "Needs >=2 active staff tracks.", "params": {"active_staff_tracks": len(workloads), "CV_max": cv_max}}
 
     if crm_enabled and crm_avg_rating is not None and crm_rating_count >= n_min_crm:
         r6 = max(0.0, min(1.0, (float(crm_avg_rating) - 1.0) / 4.0))
-        r_subs["R6_crm_rating"] = {"value": round(r6, 4), "status": "available", "sample_size": crm_rating_count}
+        r_subs["R6_crm_rating"] = {
+            "value": round(r6, 4),
+            "status": "available",
+            "sample_size": crm_rating_count,
+            "params": {
+                "crm_avg_rating": round(float(crm_avg_rating), 2),
+                "crm_rating_count": crm_rating_count,
+                "n_min_crm": n_min_crm,
+                "weight": float(rsqi_weights.get("R6_crm_rating", 0.0)),
+            },
+        }
     else:
-        r_subs["R6_crm_rating"] = {"value": None, "status": "unavailable", "sample_size": crm_rating_count}
+        r_subs["R6_crm_rating"] = {
+            "value": None,
+            "status": "unavailable",
+            "sample_size": crm_rating_count,
+            "params": {
+                "crm_enabled": bool(crm_enabled),
+                "crm_rating_count": crm_rating_count,
+                "n_min_crm": n_min_crm,
+                "weight": float(rsqi_weights.get("R6_crm_rating", 0.0)),
+            },
+        }
 
     tot_w = sum(max(0.0, float(rsqi_weights.get(k, 0.0))) for k in r_subs) or 1.0
     avail_w = sum(
@@ -257,6 +339,7 @@ def compute_rsqi(
     avail_share = avail_w / tot_w
 
     rsqi_score: Optional[float] = None
+    w_sum = 0.0
     status = "insufficient_data"
     reason = None
     if len(seatings) < n_min:
@@ -278,7 +361,25 @@ def compute_rsqi(
         "insufficient_reason": reason,
         "config_version": config_version,
         "weights_used": rsqi_weights,
+        "thresholds_used": thresholds,
         "available_weight_share": round(avail_share, 4),
+        "calculation_details": {
+            "total_weight_sum": round(tot_w, 4),
+            "available_weight_sum": round(avail_w, 4),
+            "weighted_score_sum": round(w_sum, 4),
+            "approached_seatings": len(approached),
+            "unapproached_seatings": len(seatings) - len(approached),
+            "mean_first_approach_sec": mean_first_sec,
+            "on_time_count": on_time_count,
+            "total_occupied_sec": round(tot_occ, 2),
+            "total_unattended_sec": round(tot_unatt, 2),
+            "unattended_ratio": round(u_all, 4) if u_all is not None else None,
+            "incidents_per_100": round(inc_per_100, 2) if inc_per_100 is not None else None,
+            "workload_cv": round(cv_wl, 3) if cv_wl is not None else None,
+            "n_min_seatings": n_min,
+            "min_weight_share": min_weight_share,
+            "t_delay_sec": t_delay,
+        },
         "total_seatings": len(seatings),
         "excluded_unknown_seatings": waiter_report.get("excluded_unknown_seatings", 0),
         "verified_incidents_count": verified_incidents_count,

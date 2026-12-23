@@ -41,13 +41,18 @@ export const supervisorService = {
     if (params.camera_id) qs.set('camera_id', params.camera_id);
     if (params.event_type) qs.set('event_type', params.event_type);
     if (params.severity) qs.set('severity', params.severity);
+    if (params.search) qs.set('search', params.search);
     if (params.limit) qs.set('limit', String(params.limit));
+    if (params.offset !== undefined && params.offset !== null) qs.set('offset', String(params.offset));
     const qStr = qs.toString();
     return apiRequest(`/api/supervisor/events${qStr ? `?${qStr}` : ''}`);
   },
 
   triggerEventVlm: (eventId) =>
     postJson(`/api/supervisor/events/${encodeURIComponent(eventId)}/vlm-describe`, {}),
+
+  batchDescribeVlm: (maxEvents = 3) =>
+    postJson(`/api/supervisor/events/batch-vlm-describe?max_events=${encodeURIComponent(maxEvents)}`, {}),
 
   getZones: (roisPath = 'config/rois_1796713816471.json') =>
     apiRequest(`/api/supervisor/zones?rois_path=${encodeURIComponent(roisPath)}`),
@@ -109,6 +114,7 @@ export const supervisorService = {
     apiRequest(`/api/supervisor/crm/insights?window_minutes=${windowMinutes}`),
   importCrmCsv: (csvText, sourceName = 'dashboard_csv') =>
     postJson('/api/supervisor/crm/import-csv', { csv_text: csvText, source_name: sourceName }),
+  loadSampleCrm: () => postJson('/api/supervisor/crm/load-sample', {}),
   getAuditLogs: (limit = 100) =>
     apiRequest(`/api/supervisor/admin/audit-logs?limit=${limit}`),
   getModels: () => apiRequest('/api/supervisor/admin/models'),

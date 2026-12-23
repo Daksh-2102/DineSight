@@ -70,6 +70,7 @@ def _load_waiter_report_from_db(db: Session, session_id: Optional[str], permitte
     events = [
         {
             "event_id": r.event_id,
+            "session_id": r.session_id,
             "event_type": r.event_type,
             "zone_label": r.zone_label,
             "table_id": r.table_id,

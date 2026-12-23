@@ -50,8 +50,14 @@ def compute_waiter_service_metrics(
 
     sorted_events = sorted(events, key=lambda e: _parse_ts(e.get("start_ts")) or datetime.min.replace(tzinfo=timezone.utc))
 
-    # Reconstruct table seating intervals: list of {table_id, seated_ts, left_ts, approches: [(staff_label, ts)], unknown_excluded}
-    open_seatings: Dict[str, Dict[str, Any]] = {}
+    # Split each session_id into continuous observation runs (gap > 30 min starts a new run)
+    # so restarting a camera/clip hours or days later never stretches open seatings across days.
+    GAP_SPLIT_SEC = 1800.0
+    last_ts_by_sid: Dict[str, datetime] = {}
+    run_idx_by_sid: Dict[str, int] = {}
+
+    open_seatings: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    session_latest_ts: Dict[str, datetime] = {}
     seatings: List[Dict[str, Any]] = []
     staff_visits: Dict[str, List[Dict[str, Any]]] = {}
     desk_visits: List[Dict[str, Any]] = []
@@ -60,11 +66,21 @@ def compute_waiter_service_metrics(
 
     for ev in sorted_events:
         etype = str(ev.get("event_type", "")).upper()
+        base_sid = str(ev.get("session_id") or "default_session")
         table_id = ev.get("table_id") or ev.get("zone_label")
         ts = _parse_ts(ev.get("start_ts"))
         end_ts = _parse_ts(ev.get("end_ts")) or ts
         if ts is None:
             continue
+        prev_sid_ts = last_ts_by_sid.get(base_sid)
+        if prev_sid_ts is not None and (ts - prev_sid_ts).total_seconds() > GAP_SPLIT_SEC:
+            run_idx_by_sid[base_sid] = run_idx_by_sid.get(base_sid, 0) + 1
+        last_ts_by_sid[base_sid] = max(prev_sid_ts, end_ts) if prev_sid_ts else end_ts
+        sid = f"{base_sid}#r{run_idx_by_sid.get(base_sid, 0)}"
+
+        prev_latest = session_latest_ts.get(sid)
+        if prev_latest is None or end_ts > prev_latest:
+            session_latest_ts[sid] = end_ts
         track_ids = ev.get("track_ids", [])
         if isinstance(track_ids, str):
             try:
@@ -90,27 +106,31 @@ def compute_waiter_service_metrics(
             })
             continue
 
-        if etype == "CUSTOMER_SEATED" and table_id:
+        skey = (sid, str(table_id)) if table_id else None
+
+        if etype == "CUSTOMER_SEATED" and skey:
             if float(ev.get("confidence", 1.0) or 0.0) < 0.35:
                 excluded_unknown += 1
                 continue
             seating = {
+                "session_id": sid,
                 "table_id": str(table_id),
                 "seated_ts": ts,
                 "left_ts": None,
+                "event_duration_sec": float(ev.get("duration_sec") or 0.0),
                 "approaches": [],
                 "attributed_staff": section_assignments.get(str(table_id)),
                 "attribution_mode": "section_assignment" if str(table_id) in section_assignments else "first_approach_fallback",
             }
-            open_seatings[str(table_id)] = seating
+            open_seatings[skey] = seating
             seatings.append(seating)
 
-        elif etype == "CUSTOMER_LEFT" and table_id:
-            s = open_seatings.pop(str(table_id), None)
+        elif etype == "CUSTOMER_LEFT" and skey:
+            s = open_seatings.pop(skey, None)
             if s is not None:
                 s["left_ts"] = end_ts
 
-        elif etype == "STAFF_APPROACHED_TABLE" and table_id:
+        elif etype == "STAFF_APPROACHED_TABLE" and skey:
             disp_s = ev_evidence.get("service_desk_dispatch_sec")
             if disp_s is not None:
                 try:
@@ -121,26 +141,24 @@ def compute_waiter_service_metrics(
             if not staff_lbls and track_ids:
                 staff_lbls = [str(track_ids[0])]
             for s_lbl in staff_lbls:
-                staff_visits.setdefault(s_lbl, []).append({"table_id": str(table_id), "ts": ts})
-                s = open_seatings.get(str(table_id))
+                staff_visits.setdefault(s_lbl, []).append({"table_id": str(table_id), "ts": ts, "session_id": sid})
+                s = open_seatings.get(skey)
                 if s is not None:
                     s["approaches"].append((s_lbl, ts))
                     if s["attributed_staff"] is None:
                         s["attributed_staff"] = s_lbl
 
-    # Compute per-seating metrics
+    # Compute per-seating metrics using each session's OWN end timestamp (never bleeding across days)
     seating_records: List[Dict[str, Any]] = []
     staff_seatings: Dict[str, List[Dict[str, Any]]] = {s_lbl: [] for s_lbl in staff_visits}
     unattended_intervals: List[Dict[str, Any]] = []
 
-    latest_ts = max(
-        [_parse_ts(e.get("end_ts")) or _parse_ts(e.get("start_ts")) for e in sorted_events if _parse_ts(e.get("start_ts"))],
-        default=datetime.now(timezone.utc),
-    )
+    fallback_ts = max(session_latest_ts.values(), default=datetime.now(timezone.utc))
 
     for s in seatings:
-        end_t = s["left_ts"] or latest_ts
-        duration_sec = max(0.0, (end_t - s["seated_ts"]).total_seconds())
+        sess_end = session_latest_ts.get(s["session_id"], fallback_ts)
+        end_t = s["left_ts"] or sess_end
+        duration_sec = max(s["event_duration_sec"], max(0.0, (end_t - s["seated_ts"]).total_seconds()))
         approaches = sorted(s["approaches"], key=lambda a: a[1])
         first_approach_sec: Optional[float] = None
         if approaches:

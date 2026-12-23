@@ -135,6 +135,24 @@ export function Overview() {
             value: `${peakOccupied} / ${totalTables} tables`,
             positive: vacantTables > 0,
           }}
+          explain={{
+            title: 'Current Table Occupancy',
+            result: `${occPct}%`,
+            basis: 'Latest seated table count divided by total configured dining tables for the selected session.',
+            formula: 'Occupancy % = (occupied_tables / total_tables) × 100',
+            parameters: [
+              { name: 'occupied_tables', value: occupiedTables },
+              { name: 'vacant_tables', value: vacantTables },
+              { name: 'total_tables', value: totalTables },
+              { name: 'peak_occupied_tables', value: peakOccupied },
+              { name: 'session_id', value: activeSessionId || 'Default' },
+            ],
+            rules: [
+              'Color bands: ≤40% green, 41–75% amber, >75% rose',
+              'Updated directly from latest SQLite occupancy snapshot',
+            ],
+            calculation: totalTables > 0 ? `(${occupiedTables} / ${totalTables}) × 100 = ${occPct}%` : 'No tables configured.',
+          }}
         />
 
         <MetricCard
@@ -147,6 +165,23 @@ export function Overview() {
             label: 'Table Turnover',
             value: `${completedTurns} completed • ${ongoingSessions} ongoing`,
             positive: true,
+          }}
+          explain={{
+            title: 'Session Utilization',
+            result: `${overallUtilPct}%`,
+            basis: 'Average share of observed session duration during which tables were occupied.',
+            formula: 'Utilization % = (Σ table_occupied_sec / (total_tables × observed_duration_sec)) × 100',
+            parameters: [
+              { name: 'overall_utilization_pct', value: `${overallUtilPct}%` },
+              { name: 'observed_duration_sec', value: `${obsDuration.toFixed(1)}s` },
+              { name: 'completed_turns', value: completedTurns },
+              { name: 'ongoing_sessions', value: ongoingSessions },
+              { name: 'total_tables', value: totalTables },
+            ],
+            rules: [
+              'Only counts verified observation intervals inside the selected session',
+              'Completed turns close when a table transitions back to VACANT',
+            ],
           }}
         />
 
@@ -165,6 +200,24 @@ export function Overview() {
               ? { label: 'Service Zone', value: 'Active Counter', positive: true }
               : undefined
           }
+          explain={{
+            title: 'Queue Analytics',
+            result: qSupported ? `${queueLen ?? 0} waiting` : 'Unavailable',
+            basis: qSupported
+              ? 'Persons detected standing inside the configured waiting/queue ROI polygon.'
+              : 'Camera ROI profile has no visible queue lane.',
+            formula: qSupported ? 'avg_wait = mean(queue_exit_ts − queue_entry_ts)' : 'Not applicable (no queue ROI)',
+            parameters: [
+              { name: 'queue_supported', value: String(qSupported) },
+              { name: 'current_queue_length', value: queueLen ?? 0 },
+              { name: 'avg_completed_wait_sec', value: `${(avgWait ?? 0).toFixed(1)}s` },
+              { name: 'session_id', value: activeSessionId || 'Default' },
+            ],
+            rules: [
+              'Threshold: >3 waiting switches card highlight to rose',
+              'Displays Unavailable rather than fake 0 when lane is out of view',
+            ],
+          }}
         />
 
         <MetricCard
@@ -182,6 +235,23 @@ export function Overview() {
               ? { label: 'Directional', value: 'Inflow Monitored', positive: true }
               : undefined
           }
+          explain={{
+            title: 'Entrance Footfall',
+            result: eSupported ? `${netFootfall ?? 0}` : 'Unavailable',
+            basis: eSupported
+              ? 'Net count of tracked people crossing the directional entrance tripwire (IN minus OUT).'
+              : 'Camera ROI profile does not cover the main entrance doorway.',
+            formula: eSupported ? 'net_in_building = total_entered − total_exited' : 'Not applicable (entrance out of frame)',
+            parameters: [
+              { name: 'entrance_supported', value: String(eSupported) },
+              { name: 'net_in_building', value: netFootfall ?? 0 },
+              { name: 'session_id', value: activeSessionId || 'Default' },
+            ],
+            rules: [
+              'Counts directional line crossings using anonymous track trajectories',
+              'No faces or personal identifiers are stored',
+            ],
+          }}
         />
       </div>
 

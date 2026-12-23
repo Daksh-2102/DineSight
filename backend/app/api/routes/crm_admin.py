@@ -116,6 +116,63 @@ def crm_import_csv(
     )
 
 
+@router.post("/crm/load-sample", summary="Enable CRM & Load Timestamp-Matched Anonymized Sample Feedback (Owner Only)")
+def crm_load_sample_data(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_role("owner")),
+):
+    from datetime import datetime, timedelta, timezone
+
+    pol = get_retention_policy(db)
+    pol.crm_enabled = True
+    pol.updated_by = current_user["username"]
+    db.commit()
+
+    # Anchor sample feedback timestamps to actual stored events so ±30m correlation shows real matches
+    recent_evs = (
+        db.query(TemporalEventRecord)
+        .filter(TemporalEventRecord.table_id.isnot(None))
+        .order_by(TemporalEventRecord.start_ts.desc())
+        .limit(6)
+        .all()
+    )
+    now_utc = datetime.now(timezone.utc)
+    base_times = [
+        (ev.table_id, ev.start_ts if ev.start_ts.tzinfo else ev.start_ts.replace(tzinfo=timezone.utc))
+        for ev in recent_evs
+    ]
+    while len(base_times) < 6:
+        idx = len(base_times) + 1
+        base_times.append((f"T{idx}", now_utc - timedelta(minutes=idx * 8)))
+
+    templates = [
+        ("guest_demo_01", "complaint", 2, "Waited longer than expected before first water service."),
+        ("guest_demo_02", "feedback", 5, "Prompt greeting and attentive waiter check-ins throughout dinner."),
+        ("guest_demo_03", "feedback", 4, "Good food and pleasant ambience; slightly busy around counter."),
+        ("guest_demo_04", "complaint", 2, "Order took a while during rush hour; staff apologized politely."),
+        ("guest_demo_05", "feedback", 5, "Table Voice Box made ordering drinks quick and effortless."),
+        ("guest_demo_06", "feedback", 3, "Decent experience overall, check took a few extra minutes."),
+    ]
+    records = []
+    for (table_id, ts), (gid, rtype, rating, summary) in zip(base_times, templates):
+        records.append({
+            "customer_id": gid,
+            "record_type": rtype,
+            "table_id": table_id,
+            "rating": rating,
+            "summary": summary,
+            "timestamp": (ts + timedelta(minutes=4)).isoformat(),
+        })
+
+    return import_crm_payload(
+        db=db,
+        records=records,
+        source_name="demo_sample_anonymized",
+        actor_username=current_user["username"],
+        actor_role=current_user["role"],
+    )
+
+
 @router.delete("/crm/subject/{pseudonym_key}", summary="Delete Pseudonymized CRM Subject (Owner Only, FR-51)")
 def crm_delete_subject(
     pseudonym_key: str,

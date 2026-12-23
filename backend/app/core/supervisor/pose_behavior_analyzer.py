@@ -346,6 +346,8 @@ def analyze_video_behavior(
     altercation_hits: List[Dict[str, Any]] = []
     altercation_timestamps = set()
     low_posture_timestamps = set()
+    hand_raise_timestamps = set()
+    hand_raise_candidates: List[Dict[str, Any]] = []
     attention_hits = 0
     low_posture_hits = 0
     total_person_obs = 0
@@ -384,6 +386,17 @@ def analyze_video_behavior(
                     cue_counts[cue] = cue_counts.get(cue, 0) + 1
                 if p["alert_flag"] == "RAISED_HAND_ATTENTION_CUE":
                     attention_hits += 1
+                    hand_raise_timestamps.add(ts_sec)
+                    if len(hand_raise_candidates) < 10:
+                        hand_raise_candidates.append({
+                            "video_time_sec": ts_sec,
+                            "type": "CUSTOMER_RAISING_HAND",
+                            "person_idx": p["person_idx"],
+                            "bbox": p["bbox"],
+                            "neutral_description": (
+                                f"Seated guest raising hand near t={ts_sec}s (possible assistance request)."
+                            ),
+                        })
                 elif p["alert_flag"] == "LOW_OR_COLLAPSED_POSTURE_CUE":
                     low_posture_hits += 1
                     low_posture_timestamps.add(ts_sec)
@@ -412,6 +425,7 @@ def analyze_video_behavior(
     keyframes_for_vlm = (high_activity_keyframes + fallback_keyframes)[:4]
 
     elapsed = round(time.perf_counter() - t0, 3)
+    needs_assistance_flagged = len(hand_raise_timestamps) >= 2
     unusual_detected = (
         len(altercation_timestamps) >= 2
         or (
@@ -429,6 +443,9 @@ def analyze_video_behavior(
         "posture_distribution": posture_counts,
         "top_body_language_cues": [{"cue": k, "count": v} for k, v in top_cues],
         "attention_raised_hand_events": attention_hits,
+        "hand_raise_distinct_timestamps": len(hand_raise_timestamps),
+        "hand_raise_candidates": hand_raise_candidates,
+        "needs_assistance_flagged": needs_assistance_flagged,
         "low_posture_anomalies": low_posture_hits,
         "altercation_candidates_count": len(altercation_hits),
         "altercation_candidates": altercation_hits[:10],
@@ -438,8 +455,12 @@ def analyze_video_behavior(
             f"{low_posture_hits} low/bent postures) — inspect clip immediately."
             if unusual_detected
             else (
-                f"Normal dining & service behaviour observed (seated={posture_counts['SEATED']}, "
-                f"standing={posture_counts['STANDING']}, attention_cues={attention_hits})."
+                f"Seated guest(s) raised hand across {len(hand_raise_timestamps)} moments ({attention_hits} cues) — check table assistance."
+                if needs_assistance_flagged
+                else (
+                    f"Normal dining & service behaviour observed (seated={posture_counts['SEATED']}, "
+                    f"standing={posture_counts['STANDING']}, attention_cues={attention_hits})."
+                )
             )
         ),
         "keyframes": keyframes_for_vlm,

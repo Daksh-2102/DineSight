@@ -523,7 +523,9 @@ def list_supervisor_events(
     camera_id: Optional[str] = Query(None),
     event_type: Optional[str] = Query(None),
     severity: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_role("owner", "manager")),
 ):
@@ -531,7 +533,7 @@ def list_supervisor_events(
     q = db.query(TemporalEventRecord)
     if perms is not None:
         if len(perms) == 0:
-            return {"events": [], "count": 0}
+            return {"events": [], "count": 0, "total": 0, "limit": limit, "offset": offset, "has_more": False, "unique_clips": 0, "vlm_described": 0}
         q = q.filter(TemporalEventRecord.camera_id.in_(perms))
     if camera_id:
         assert_camera_permitted(camera_id, current_user, db)
@@ -540,10 +542,32 @@ def list_supervisor_events(
         q = q.filter(TemporalEventRecord.event_type == event_type)
     if severity:
         q = q.filter(TemporalEventRecord.severity == severity)
+    if search and search.strip():
+        like_term = f"%{search.strip()}%"
+        q = q.filter(
+            (TemporalEventRecord.system_caption.ilike(like_term))
+            | (TemporalEventRecord.table_id.ilike(like_term))
+            | (TemporalEventRecord.zone_label.ilike(like_term))
+            | (TemporalEventRecord.event_type.ilike(like_term))
+            | (TemporalEventRecord.vlm_description.ilike(like_term))
+        )
 
-    rows = q.order_by(TemporalEventRecord.start_ts.desc()).limit(limit).all()
+    total = q.count()
+    unique_clips = q.filter(TemporalEventRecord.clip_id.isnot(None)).count()
+    vlm_described = (
+        q.filter(TemporalEventRecord.vlm_description.isnot(None))
+        .filter(TemporalEventRecord.vlm_description != "")
+        .count()
+    )
+    rows = q.order_by(TemporalEventRecord.start_ts.desc()).offset(offset).limit(limit).all()
     return {
         "count": len(rows),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": (offset + len(rows)) < total,
+        "unique_clips": unique_clips,
+        "vlm_described": vlm_described,
         "events": [
             {
                 "event_id": r.event_id,
@@ -631,6 +655,93 @@ def trigger_event_vlm_describe(
     return {"event_id": event_id, "vlm_status": "queued"}
 
 
+@router.post("/events/batch-vlm-describe", summary="Run Local SmolVLM on Up to N Undescribed Incident Events (CPU-Safe)")
+def batch_vlm_describe_incidents(
+    max_events: int = Query(3, ge=1, le=5),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_role("owner", "manager")),
+):
+    """
+    Lightweight, capped CPU batch helper: runs local SmolVLM-256M-Instruct on up to
+    `max_events` priority events (UNUSUAL_INTERACTION / CUSTOMER_WAITING_ASSISTANCE)
+    that have an attached clip and no `vlm_description` yet.
+    """
+    perms = get_permitted_cameras(current_user, db)
+    q = (
+        db.query(TemporalEventRecord)
+        .filter(TemporalEventRecord.clip_id.isnot(None))
+        .filter(
+            (TemporalEventRecord.vlm_description.is_(None))
+            | (TemporalEventRecord.vlm_description == "")
+        )
+        .filter(
+            TemporalEventRecord.event_type.in_([
+                "UNUSUAL_INTERACTION",
+                "CUSTOMER_WAITING_ASSISTANCE",
+                "SERVICE_DELIVERY_ACTIVITY",
+                "STAFF_APPROACHED_TABLE",
+            ])
+        )
+    )
+    if perms is not None:
+        if not perms:
+            return {"processed": 0, "results": []}
+        q = q.filter(TemporalEventRecord.camera_id.in_(perms))
+
+    # Prefer highest severity (UNUSUAL_INTERACTION first)
+    candidates = q.order_by(TemporalEventRecord.start_ts.desc()).limit(30).all()
+    priority_order = {
+        "UNUSUAL_INTERACTION": 0,
+        "CUSTOMER_WAITING_ASSISTANCE": 1,
+        "SERVICE_DELIVERY_ACTIVITY": 2,
+        "STAFF_APPROACHED_TABLE": 3,
+    }
+    candidates.sort(key=lambda r: priority_order.get(r.event_type, 9))
+
+    pol = get_retention_policy(db)
+    adapter = VLMDescriptionAdapter(
+        enabled=True,
+        hourly_cap=max(int(pol.vlm_hourly_cap), max_events),
+        local_only=True,
+        use_local_smolvlm=True,
+    )
+
+    results = []
+    for ev in candidates:
+        if len(results) >= max_events:
+            break
+        seg = db.query(VideoSegmentRecord).filter(VideoSegmentRecord.clip_id == ev.clip_id).first()
+        if not seg or seg.is_purged or not os.path.exists(seg.file_path):
+            continue
+        res = adapter.describe_clip(
+            clip_path=seg.file_path,
+            event_type=ev.event_type,
+            zone_label=ev.zone_label,
+        )
+        ev.vlm_status = res.status
+        ev.vlm_model_name = res.model_name
+        ev.vlm_model_version = res.model_version
+        ev.vlm_confidence = res.confidence
+        if res.description:
+            ev.vlm_description = res.description
+            sync_event_fts(
+                db,
+                event_id=ev.event_id,
+                caption=ev.system_caption,
+                vlm_description=res.description,
+                tags=f"{ev.event_type} {ev.table_id or ''} {ev.zone_label or ''}",
+            )
+        results.append({
+            "event_id": ev.event_id,
+            "event_type": ev.event_type,
+            "status": res.status,
+            "latency_ms": res.latency_ms,
+            "description": res.description,
+        })
+    db.commit()
+    return {"processed": len(results), "results": results}
+
+
 @router.post("/behavior-analyze", summary="Run 17-Keypoint Pose Body Language & Optional Local VLM Scene Analysis")
 def analyze_behavior_and_vlm(
     payload: BehaviorAnalyzeRequest,
@@ -665,7 +776,7 @@ def analyze_behavior_and_vlm(
     ev_type = (
         "UNUSUAL_INTERACTION"
         if beh["unusual_activity_flagged"]
-        else ("CUSTOMER_WAITING_ASSISTANCE" if beh["attention_raised_hand_events"] >= 2 else "BEHAVIOR_SUMMARY")
+        else ("CUSTOMER_WAITING_ASSISTANCE" if (beh.get("needs_assistance_flagged") or beh["attention_raised_hand_events"] >= 2) else "BEHAVIOR_SUMMARY")
     )
     vlm_res = adapter.describe_clip(
         clip_path=vpath,
