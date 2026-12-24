@@ -529,11 +529,14 @@ def list_supervisor_events(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_role("owner", "manager")),
 ):
+    safe_search = search.strip() if isinstance(search, str) else ""
+    safe_limit = limit if isinstance(limit, int) else 50
+    safe_offset = offset if isinstance(offset, int) else 0
     perms = get_permitted_cameras(current_user, db)
     q = db.query(TemporalEventRecord)
     if perms is not None:
         if len(perms) == 0:
-            return {"events": [], "count": 0, "total": 0, "limit": limit, "offset": offset, "has_more": False, "unique_clips": 0, "vlm_described": 0}
+            return {"events": [], "count": 0, "total": 0, "limit": safe_limit, "offset": safe_offset, "has_more": False, "unique_clips": 0, "vlm_described": 0}
         q = q.filter(TemporalEventRecord.camera_id.in_(perms))
     if camera_id:
         assert_camera_permitted(camera_id, current_user, db)
@@ -542,8 +545,8 @@ def list_supervisor_events(
         q = q.filter(TemporalEventRecord.event_type == event_type)
     if severity:
         q = q.filter(TemporalEventRecord.severity == severity)
-    if search and search.strip():
-        like_term = f"%{search.strip()}%"
+    if safe_search:
+        like_term = f"%{safe_search}%"
         q = q.filter(
             (TemporalEventRecord.system_caption.ilike(like_term))
             | (TemporalEventRecord.table_id.ilike(like_term))
@@ -559,13 +562,13 @@ def list_supervisor_events(
         .filter(TemporalEventRecord.vlm_description != "")
         .count()
     )
-    rows = q.order_by(TemporalEventRecord.start_ts.desc()).offset(offset).limit(limit).all()
+    rows = q.order_by(TemporalEventRecord.start_ts.desc()).offset(safe_offset).limit(safe_limit).all()
     return {
         "count": len(rows),
         "total": total,
-        "limit": limit,
-        "offset": offset,
-        "has_more": (offset + len(rows)) < total,
+        "limit": safe_limit,
+        "offset": safe_offset,
+        "has_more": (safe_offset + len(rows)) < total,
         "unique_clips": unique_clips,
         "vlm_described": vlm_described,
         "events": [
