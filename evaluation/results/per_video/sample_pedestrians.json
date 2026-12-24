@@ -30,7 +30,7 @@
     "backbone": "efficientnet_b0",
     "inference_mode": "imagenet_semantic_baseline",
     "uncertain_reason": null,
-    "processing_time_sec": 1.976,
+    "processing_time_sec": 1.43,
     "frame_predictions": [
       {
         "frame_index": 0,
@@ -538,8 +538,8 @@
   "tracking_and_roles": {
     "processed_frames": 10,
     "segment_start_frame": 392,
-    "processing_fps": 221.52,
-    "inference_time_sec": 0.045,
+    "processing_fps": 373.7,
+    "inference_time_sec": 0.027,
     "unique_person_tracks": 0,
     "customer_count": 0,
     "waiter_count": 0,
@@ -550,5 +550,5 @@
     "annotated_video_path": "evaluation/results\\annotated_videos\\sample_pedestrians_annotated.mp4",
     "track_summaries": []
   },
-  "total_processing_time_sec": 2.369
+  "total_processing_time_sec": 1.708
 }

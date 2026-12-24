@@ -70,12 +70,13 @@ export function Navbar({ onRefresh, sidebarOpen = true, onToggleSidebar }) {
       <div className="flex items-center gap-2.5">
         {/* Session Context Switcher */}
         {sessions.length > 0 && (
-          <div className="hidden lg:flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-1 text-xs">
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 text-xs">
             <Film className="h-3.5 w-3.5 text-blue-400 shrink-0" />
             <select
               value={activeSessionId || ''}
               onChange={(e) => setActiveSessionId(e.target.value || null)}
-              className="bg-transparent text-slate-200 text-[11px] font-mono focus:outline-none cursor-pointer pr-1"
+              aria-label="Active CCTV Session"
+              className="bg-transparent text-slate-200 text-xs font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded cursor-pointer pr-1 max-w-[140px] lg:max-w-none"
               title="Active CCTV Session"
             >
               {sessions.map((s) => (

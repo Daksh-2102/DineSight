@@ -87,8 +87,8 @@ export function Alerts() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Operational Alerts & SLA Rules</h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <h1 className="text-2xl font-bold tracking-tight text-white">Operational Alerts &amp; SLA Rules</h1>
+        <p className="text-sm text-slate-400 mt-1">
           Server-evaluated SLA notifications backed by SQLite alert thresholds and live vision telemetry
         </p>
       </div>
@@ -115,27 +115,29 @@ export function Alerts() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
-            <label className="block text-slate-400 mb-1">High Occupancy Alert (%)</label>
+            <label htmlFor="sla-high-occ" className="block text-slate-400 mb-1">High Occupancy Alert (%)</label>
             <input
+              id="sla-high-occ"
               type="number"
               min={10}
               max={100}
               disabled={!isOwner}
               value={formState.high_occupancy_pct}
               onChange={(e) => setFormState({ ...formState, high_occupancy_pct: e.target.value })}
-              className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-white disabled:opacity-60"
+              className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60"
             />
           </div>
           <div>
-            <label className="block text-slate-400 mb-1">Queue Congestion (Patrons)</label>
+            <label htmlFor="sla-queue-congestion" className="block text-slate-400 mb-1">Queue Congestion (Patrons)</label>
             <input
+              id="sla-queue-congestion"
               type="number"
               min={1}
               max={50}
               disabled={!isOwner}
               value={formState.queue_congestion_count}
               onChange={(e) => setFormState({ ...formState, queue_congestion_count: e.target.value })}
-              className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-white disabled:opacity-60"
+              className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60"
             />
           </div>
           <div>

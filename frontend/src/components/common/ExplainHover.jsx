@@ -178,18 +178,25 @@ export function ExplainHover({ explain, children, className = '', showBadge = tr
       {children}
 
       {showBadge && (
-        <span
-          className={`pointer-events-none absolute top-2.5 right-2.5 inline-flex h-5 w-5 items-center justify-center rounded-full transition-all duration-200 ${
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (openTimerRef.current) clearTimeout(openTimerRef.current);
+            setPinned((p) => !p);
+          }}
+          aria-label={`Explain ${explain.title}`}
+          aria-expanded={isOpen}
+          className={`absolute top-2.5 right-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             isOpen
               ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30 scale-105'
               : isLight
-              ? 'bg-slate-100 text-slate-400 ring-1 ring-slate-200/80 group-hover/explain:bg-blue-50 group-hover/explain:text-blue-600 group-hover/explain:ring-blue-200'
+              ? 'bg-slate-100 text-slate-500 ring-1 ring-slate-200/80 group-hover/explain:bg-blue-50 group-hover/explain:text-blue-600 group-hover/explain:ring-blue-200'
               : 'bg-slate-800/80 text-slate-400 ring-1 ring-slate-700/70 group-hover/explain:bg-blue-500/20 group-hover/explain:text-blue-300 group-hover/explain:ring-blue-500/40'
           }`}
-          aria-hidden="true"
         >
-          <Info className="h-3 w-3" />
-        </span>
+          <Info className="h-3.5 w-3.5" />
+        </button>
       )}
 
       {mounted &&

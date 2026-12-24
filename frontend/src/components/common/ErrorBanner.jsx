@@ -15,7 +15,7 @@ export function ErrorBanner({ message, onRetry }) {
         {onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 transition-colors"
+            className="flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Retry

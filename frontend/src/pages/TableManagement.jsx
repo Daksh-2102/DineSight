@@ -22,7 +22,7 @@ export function TableManagement() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Table Management</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-400 mt-1">
             Physical restaurant table inventory, capacities, live dining states, and transition logs
           </p>
         </div>
@@ -36,6 +36,11 @@ export function TableManagement() {
       {error && <ErrorBanner message={error.message} onRetry={refetch} />}
 
       {/* Tables Grid */}
+      {tables.length === 0 ? (
+        <div className="ds-card p-8 text-center text-sm text-slate-400">
+          No tables found for the active camera session. Select a camera source or start live vision above.
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {tables.map((t) => (
           <div
@@ -72,8 +77,8 @@ export function TableManagement() {
               </div>
 
               {t.last_updated && (
-                <p className="mt-3 text-[10px] text-slate-500 font-mono flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
+                <p className="mt-3 text-xs text-slate-500 font-mono flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
                   Last Updated: {new Date(t.last_updated).toLocaleTimeString()}
                 </p>
               )}
@@ -89,6 +94,7 @@ export function TableManagement() {
           </div>
         ))}
       </div>
+      )}
 
       {/* Slide-over Inspection Drawer */}
       {selectedTableId && (

@@ -46,6 +46,22 @@
   .tabular-metrics {
     font-variant-numeric: tabular-nums;
   }
+
+  .ds-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b14];
+  }
+
+  .ds-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+  }
+
+  .ds-input {
+    @apply w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus:border-blue-500 disabled:opacity-60;
+  }
+
+  .ds-select {
+    @apply rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus:border-blue-500 disabled:opacity-60;
+  }
 }
 
 /* ============================================================================
@@ -152,6 +168,7 @@ html.light .text-emerald-400 {
   color: #047857 !important;
 }
 
+html.light .text-rose-200,
 html.light .text-rose-300,
 html.light .text-rose-400 {
   color: #be123c !important;
@@ -328,4 +345,16 @@ html.light ::-webkit-scrollbar-thumb:hover {
 .ds-explain-light .ds-explain-close:hover {
   background: #e2e8f0;
   color: #0f172a;
+}
+
+/* Respect OS-level reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+  .ds-explain-popover,
+  aside {
+    transition-duration: 0.01ms !important;
+  }
 }

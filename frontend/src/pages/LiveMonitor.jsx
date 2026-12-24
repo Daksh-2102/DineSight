@@ -139,20 +139,21 @@ export function LiveMonitor() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Floor Plan &amp; Live Monitor</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-400 mt-1">
             Watch live YOLOv8 + ByteTrack bounding boxes, inspect calibrated table polygons, and view queue times in one hub
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Source Selector */}
-          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs">
             <Film className="h-3.5 w-3.5 text-blue-400" />
             <select
               value={selectedSourceId}
               onChange={(e) => handleSourceChange(e.target.value)}
               disabled={actionLoading}
-              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer max-w-[260px]"
+              aria-label="Camera video source"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded cursor-pointer max-w-[260px]"
             >
               {(videoSources.length > 0
                 ? videoSources
@@ -166,13 +167,14 @@ export function LiveMonitor() {
           </div>
 
           {/* Preset Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs">
+          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 text-xs">
             <Sliders className="h-3.5 w-3.5 text-purple-400" />
             <select
               value={selectedPreset}
               onChange={(e) => setSelectedPreset(e.target.value)}
               disabled={actionLoading}
-              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+              aria-label="Processing speed preset"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded cursor-pointer"
             >
               <option value="accurate" className="bg-slate-950">Accurate (640, 1x)</option>
               <option value="balanced" className="bg-slate-950">Balanced (480, 1/2)</option>
@@ -266,7 +268,7 @@ export function LiveMonitor() {
       )}
 
       {/* Unified Operations Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+      <div role="tablist" aria-label="Floor and camera sections" className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
         {[
           { id: 'camera', label: 'Live Camera Stream', icon: Camera },
           { id: 'floorplan', label: 'Interactive SVG Floor Plan', icon: Map },
@@ -278,17 +280,19 @@ export function LiveMonitor() {
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={active}
               onClick={() => {
                 setActiveTab(tab.id);
                 setSearchParams(tab.id === 'camera' ? {} : { tab: tab.id });
               }}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 active
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-4 w-4" />
               {tab.label}
             </button>
           );

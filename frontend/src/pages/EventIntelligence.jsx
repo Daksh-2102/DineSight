@@ -472,7 +472,7 @@ export function EventIntelligence() {
       )}
 
       {/* Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+      <div role="tablist" aria-label="Behavior and event views" className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
         {[
           { id: 'behavior', label: 'Event Timeline & AI Notes', icon: Sparkles },
           { id: 'search', label: 'Search Videos by Words', icon: Search },
@@ -483,11 +483,13 @@ export function EventIntelligence() {
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={active}
               onClick={() => {
                 setHubTab(tab.id);
                 setSearchParams(tab.id === 'behavior' ? {} : { tab: tab.id });
               }}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                 active
                   ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'

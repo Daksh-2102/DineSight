@@ -32,7 +32,7 @@ export function FloorPlan() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Live Floor Plan</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-400 mt-1">
             Spatial dining room layout calibrated from CCTV perspective polygons ({roiLayout?.roi_config_path || 'config/rois_1796713816471.json'})
           </p>
         </div>
@@ -92,8 +92,8 @@ export function FloorPlan() {
                     }`}
                   >
                     <div>
-                      <p className="font-semibold">{t.table_name}</p>
-                      <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                      <p className="font-semibold text-sm">{t.table_name}</p>
+                      <p className="text-xs text-slate-500 font-mono mt-0.5">
                         Capacity: {t.max_capacity} | Occupants: {t.occupant_count}
                       </p>
                     </div>

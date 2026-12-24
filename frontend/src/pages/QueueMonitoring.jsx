@@ -38,7 +38,7 @@ export function QueueMonitoring() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-white">Queue Monitoring</h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-sm text-slate-400 mt-1">
           Real-time service counter dwell times, queue line density, and completed waiting session history
         </p>
       </div>
@@ -130,7 +130,7 @@ export function QueueMonitoring() {
                     <span className="font-mono font-bold text-amber-400 text-sm">
                       {w.elapsed_sec ? w.elapsed_sec.toFixed(1) : '0.0'}s
                     </span>
-                    <p className="text-[10px] text-slate-500">Elapsed Wait</p>
+                    <p className="text-xs text-slate-500">Elapsed Wait</p>
                   </div>
                 </div>
               ))}

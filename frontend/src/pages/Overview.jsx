@@ -97,7 +97,7 @@ export function Overview() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Operations Overview</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-sm text-slate-400 mt-1">
             Real-time dining room telemetry, queue metrics, and operational throughput
           </p>
         </div>

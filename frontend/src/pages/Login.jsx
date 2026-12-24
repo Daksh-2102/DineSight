@@ -60,7 +60,7 @@ export function Login() {
             <Eye className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">DineSight AI</h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-slate-400">
             Intelligent Restaurant Vision &amp; Operations Console
           </p>
         </div>
@@ -91,31 +91,33 @@ export function Login() {
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-300">Username</label>
+            <label htmlFor="login-username" className="block text-xs font-medium text-slate-300">Username</label>
             <div className="relative">
-              <User className="h-4 w-4 text-slate-500 absolute left-3.5 top-2.5" />
+              <User className="h-4 w-4 text-slate-500 absolute left-3.5 top-3" />
               <input
+                id="login-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 placeholder="owner or manager"
-                className="w-full rounded-xl bg-slate-900/90 border border-slate-800 pl-10 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full rounded-xl bg-slate-900/90 border border-slate-800 pl-10 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-300">Password</label>
+            <label htmlFor="login-password" className="block text-xs font-medium text-slate-300">Password</label>
             <div className="relative">
-              <Lock className="h-4 w-4 text-slate-500 absolute left-3.5 top-2.5" />
+              <Lock className="h-4 w-4 text-slate-500 absolute left-3.5 top-3" />
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Enter password"
-                className="w-full rounded-xl bg-slate-900/90 border border-slate-800 pl-10 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full rounded-xl bg-slate-900/90 border border-slate-800 pl-10 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
           </div>

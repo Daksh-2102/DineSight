@@ -601,7 +601,7 @@ export function WaiterAnalytics() {
       </div>
 
       {/* Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+      <div role="tablist" aria-label="Waiter service views" className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
         {[
           { id: 'indices', label: 'Service Overview & Waiters', icon: Award },
           { id: 'audit_crm', label: 'Fix Roles, Weights & Guest Reviews', icon: Database },
@@ -611,8 +611,10 @@ export function WaiterAnalytics() {
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={active}
               onClick={() => setWaiterTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 active
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 border border-slate-800'
@@ -960,7 +962,7 @@ export function WaiterAnalytics() {
                           <button
                             onClick={() => handleQuickRoleOverride(m.track_label, 'CUSTOMER_CANDIDATE')}
                             disabled={overridingTrack === m.track_label}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700"
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                             title="Reclassify this person as a Guest"
                           >
                             Mark Guest
@@ -968,7 +970,7 @@ export function WaiterAnalytics() {
                           <button
                             onClick={() => handleQuickRoleOverride(m.track_label, 'UNKNOWN')}
                             disabled={overridingTrack === m.track_label}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-400 border border-slate-700"
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-400 border border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                             title="Exclude from waiter stats"
                           >
                             Ignore
